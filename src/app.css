@@ -1,0 +1,80 @@
+/* Base tokens & resets — ported from the design's <helmet> <style>. */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
+:root {
+  --bg: #f1f1ec;
+  --header-bg: rgba(241, 241, 236, 0.9);
+  --surface: #ffffff;
+  --surface-2: #fafaf7;
+  --chip: #edede6;
+  --ink: #17171a;
+  --ink-2: #3a3a40;
+  --muted: #55555d;
+  --faint: #6b6b73;
+  --faint-2: #6e6e77;
+  --border: #deded7;
+  --border-2: #cfcfc7;
+  --hairline: #e6e6df;
+  --link: #1f53de;
+  --focus: #1f53de;
+  --danger: #b5372b;
+  --c-amber: #8a6410;
+  --c-violet: #6d28d9;
+  --c-green: #15803d;
+  --c-red: #b5372b;
+  --brand: #1f53de;
+}
+body {
+  background: var(--bg);
+  font-family: 'Helvetica Neue', Helvetica, Arimo, Arial, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+input,
+select,
+button,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+::placeholder {
+  color: var(--faint);
+}
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

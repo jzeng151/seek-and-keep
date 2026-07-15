@@ -1,0 +1,100 @@
+<script lang="ts">
+  import { PRIMARY_BTN } from '../styles'
+
+  interface Props {
+    query: string
+    templateCount: number
+    dark: boolean
+    onQuery: (value: string) => void
+    onOpenTemplates: () => void
+    onOpenAddJob: () => void
+    onToggleDark: () => void
+  }
+  let { query, templateCount, dark, onQuery, onOpenTemplates, onOpenAddJob, onToggleDark }: Props =
+    $props()
+</script>
+
+<header
+  style="position:sticky;top:0;z-index:20;background:var(--header-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)"
+>
+  <div class="inner">
+    <div
+      style="display:flex;align-items:baseline;gap:2px;font-weight:700;font-size:19px;letter-spacing:-.6px;color:var(--ink)"
+    >
+      Job<span style="color:var(--brand)">Track</span>
+    </div>
+
+    <div
+      class="search"
+      role="search"
+      style="display:flex;align-items:center;gap:9px;height:40px;padding:0 14px;background:var(--surface);border:1px solid var(--border);border-radius:9px"
+    >
+      <span aria-hidden="true" style="color:var(--faint);font-size:14px">⌕</span>
+      <input
+        value={query}
+        oninput={(e) => onQuery(e.currentTarget.value)}
+        type="search"
+        aria-label="Search applications by company, role, or location"
+        placeholder="Search company, role, location…"
+        style="border:none;outline:none;background:none;width:100%;font-size:14px;color:var(--ink)"
+      />
+    </div>
+
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <button
+        onclick={onOpenTemplates}
+        style="display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border:1px solid var(--border-2);border-radius:9px;background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-2)"
+      >
+        <span aria-hidden="true" style="font-size:14px">📄</span> Templates
+        <span style="color:var(--faint);font-weight:500">{templateCount}</span>
+      </button>
+      <button
+        onclick={onOpenAddJob}
+        style="height:40px;padding:0 16px;border-radius:9px;font-size:13px;font-weight:700;{PRIMARY_BTN}"
+        >+ Add job</button
+      >
+      <button
+        onclick={onToggleDark}
+        aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+        style="width:40px;height:40px;border-radius:9px;border:1px solid var(--border-2);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink-2)"
+      >
+        <span aria-hidden="true">{dark ? '☀' : '🌙'}</span>
+      </button>
+      <div
+        aria-hidden="true"
+        style="width:38px;height:38px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted)"
+      >
+        AL
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  .inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 28px;
+  }
+  .search {
+    flex: 1 1 200px;
+    max-width: 400px;
+    order: 0;
+  }
+  @media (max-width: 679px) {
+    .inner {
+      padding: 11px 16px;
+    }
+  }
+  @media (max-width: 619px) {
+    .search {
+      flex: 1 1 100%;
+      max-width: none;
+      order: 9;
+    }
+  }
+</style>

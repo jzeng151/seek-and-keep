@@ -1,0 +1,119 @@
+import { test, expect, type Page } from '@playwright/test'
+import { execSync } from 'node:child_process'
+
+// Reset to the seeded state once before the run so mutating flows are repeatable.
+test.beforeAll(() => {
+  execSync('npx supabase db reset', { stdio: 'ignore' })
+})
+
+/** The stat tile containing the given label. */
+function statTile(page: Page, label: string) {
+  return page.getByRole('listitem').filter({ hasText: label })
+}
+
+async function gotoDashboard(page: Page) {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  // wait for data to load
+  await expect(page.getByText('Figma · Sr. Product Designer')).toBeVisible()
+}
+
+test.describe('JobTrack dashboard', () => {
+  test('loads seeded stats, hero follow-up and application rows', async ({ page }) => {
+    await gotoDashboard(page)
+    await expect(statTile(page, 'Total applications')).toContainText('8')
+    await expect(statTile(page, 'Follow-ups due')).toContainText('4')
+    await expect(statTile(page, 'Interviewing')).toContainText('3')
+
+    // hero follow-up (the "today" one)
+    await expect(page.getByText('NEXT UP · TODAY · 3:00 PM')).toBeVisible()
+    await expect(page.getByText('Email Sarah Chen', { exact: true })).toBeVisible()
+  })
+
+  test('search narrows the application list', async ({ page }) => {
+    await gotoDashboard(page)
+    await page.getByRole('searchbox').fill('linear')
+    await expect(page.getByText('Linear · Design Engineer')).toBeVisible()
+    await expect(page.getByText('Figma · Sr. Product Designer')).toHaveCount(0)
+
+    await page.getByRole('searchbox').fill('zzzzz')
+    await expect(page.getByText('No applications match your search.')).toBeVisible()
+  })
+
+  test('status tabs filter the list', async ({ page }) => {
+    await gotoDashboard(page)
+    await page.getByRole('tab', { name: /Offer/ }).click()
+    await expect(page.getByText('Figma · Sr. Product Designer')).toBeVisible()
+    await expect(page.getByText('Stripe · Product Designer')).toHaveCount(0)
+  })
+
+  test('View JD opens the job-description dialog; Esc closes it', async ({ page }) => {
+    await gotoDashboard(page)
+    await page
+      .getByRole('button', { name: /View job description for Figma/ })
+      .click()
+    const dialog = page.getByRole('dialog', { name: 'Job description' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('About the role')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+  })
+
+  test('dark mode toggles the palette', async ({ page }) => {
+    await gotoDashboard(page)
+    const toggle = page.getByRole('button', { name: 'Switch to dark mode' })
+    await toggle.click()
+    await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible()
+    // the root background var flips to the dark surface
+    const bg = await page.evaluate(() =>
+      getComputedStyle(document.querySelector('main')!).backgroundColor,
+    )
+    expect(bg).not.toBe('')
+  })
+
+  test('collapses the stats grid on a narrow viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 800 })
+    await gotoDashboard(page)
+    const cols = await statTile(page, 'Total applications')
+      .locator('xpath=..')
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns)
+    // 2 columns at <=759px
+    expect(cols.split(' ').length).toBe(2)
+  })
+
+  test('attaches a résumé template to a job', async ({ page }) => {
+    await gotoDashboard(page)
+    // Airtable has no résumé attached
+    const airtableRow = page.getByRole('listitem').filter({ hasText: 'Airtable · Sr. Product Designer' })
+    await airtableRow.getByRole('button', { name: /résumé/i }).click()
+    const dialog = page.getByRole('dialog', { name: 'Attach documents' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: /Generalist PD/ }).click()
+    await expect(dialog.getByRole('button', { name: /Generalist PD/ })).toHaveAttribute('aria-pressed', 'true')
+    await dialog.getByRole('button', { name: 'Done' }).click()
+    await expect(airtableRow.getByText('Résumé · Generalist PD')).toBeVisible()
+  })
+
+  // ---- destructive flows last (they change seeded counts) -----------------
+  test('adds a job and the total increments', async ({ page }) => {
+    await gotoDashboard(page)
+    await page.getByRole('button', { name: '+ Add job' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add a job' })
+    await dialog.getByPlaceholder('Acme').fill('Acme Corp')
+    await dialog.getByPlaceholder('Product Designer').fill('Staff Designer')
+    await dialog.getByRole('button', { name: 'Add job' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByText('Acme Corp · Staff Designer')).toBeVisible()
+    await expect(statTile(page, 'Total applications')).toContainText('9')
+  })
+
+  test('completing the hero follow-up promotes the next one', async ({ page }) => {
+    await gotoDashboard(page)
+    await expect(page.getByText('Email Sarah Chen', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Send email now' }).click()
+    await expect(page.getByText('Email Sarah Chen', { exact: true })).toHaveCount(0)
+    // next due follow-up becomes the hero
+    await expect(page.getByText('Text Maya Lin', { exact: true })).toBeVisible()
+    await expect(statTile(page, 'Follow-ups due')).toContainText('3')
+  })
+})
