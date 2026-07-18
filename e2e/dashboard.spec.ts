@@ -1,10 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
-import { execSync } from 'node:child_process'
 
-// Reset to the seeded state once before the run so mutating flows are repeatable.
-test.beforeAll(() => {
-  execSync('npx supabase db reset', { stdio: 'ignore' })
-})
+// The DB reset + demo-user sign-in happen once in e2e/global-setup.ts; every test
+// starts authenticated via the shared storageState (playwright.config.ts).
 
 /** The stat tile containing the given label. */
 function statTile(page: Page, label: string) {
@@ -81,7 +78,33 @@ test.describe('JobTrack dashboard', () => {
     expect(cols.split(' ').length).toBe(2)
   })
 
-  test('attaches a résumé template to a job', async ({ page }) => {
+  test('edits and saves a job description', async ({ page }) => {
+    await gotoDashboard(page)
+    await page.getByRole('button', { name: /View job description for Airtable/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Job description' })
+    await dialog.getByRole('button', { name: 'Edit description' }).click()
+    const box = dialog.getByRole('textbox', { name: 'Job description' })
+    await expect(box).toHaveValue('') // Airtable has no stored JD → starts blank
+    await box.fill('Airtable is hiring a Staff Designer.')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await page.keyboard.press('Escape')
+    // reopen: the saved text now renders in read mode
+    await page.getByRole('button', { name: /View job description for Airtable/ }).click()
+    await expect(page.getByText('Airtable is hiring a Staff Designer.')).toBeVisible()
+  })
+
+  test('uploads a document file and it shows with View', async ({ page }) => {
+    await gotoDashboard(page)
+    await page.getByRole('button', { name: /Documents/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Documents' })
+    await dialog.getByLabel('Document name').fill('Uploaded Résumé')
+    await dialog.getByLabel(/Attach a file/).setInputFiles('e2e/fixtures/sample.pdf')
+    await dialog.getByRole('button', { name: 'Add' }).click()
+    await expect(dialog.getByText('sample.pdf')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'View file for Uploaded Résumé' })).toBeVisible()
+  })
+
+  test('attaches a résumé document to a job', async ({ page }) => {
     await gotoDashboard(page)
     // Airtable has no résumé attached
     const airtableRow = page.getByRole('listitem').filter({ hasText: 'Airtable · Sr. Product Designer' })

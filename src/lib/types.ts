@@ -15,15 +15,17 @@ export type Status = (typeof STATUSES)[number]
 
 export type Urgency = 'today' | 'soon' | 'later'
 export type Channel = 'email' | 'text'
-export type TemplateType = 'resume' | 'cover'
+export type DocumentType = 'resume' | 'cover'
 export type Bucket = 'today' | 'soon' | 'later'
 export type Timing = 'sameday' | '1day' | '2day' | '3day'
 
-export interface Template {
+export interface Document {
   id: string
-  type: TemplateType
+  type: DocumentType
   name: string
   role: string
+  filePath: string | null
+  fileName: string | null
 }
 
 export interface Contact {

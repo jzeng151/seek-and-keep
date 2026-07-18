@@ -1,38 +1,58 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { dashboard } from './lib/stores/dashboard.svelte'
+  import { auth } from './lib/stores/auth.svelte'
   import { themeVars } from './lib/logic/theme'
   import { formatLongDate } from './lib/logic/dates'
   import { STATUSES } from './lib/types'
+  import LoginPage from './lib/components/LoginPage.svelte'
   import TopBar from './lib/components/TopBar.svelte'
   import StatsRow from './lib/components/StatsRow.svelte'
   import FollowUps from './lib/components/FollowUps.svelte'
   import ApplicationsList from './lib/components/ApplicationsList.svelte'
   import JdModal from './lib/components/modals/JdModal.svelte'
   import AttachModal from './lib/components/modals/AttachModal.svelte'
-  import TemplatesModal from './lib/components/modals/TemplatesModal.svelte'
+  import DocumentsModal from './lib/components/modals/DocumentsModal.svelte'
   import AddJobModal from './lib/components/modals/AddJobModal.svelte'
   import SettingsModal from './lib/components/modals/SettingsModal.svelte'
 
   const d = dashboard
 
-  onMount(() => d.load())
+  onMount(() => auth.init())
 
-  const resumes = $derived(d.templates.filter((t) => t.type === 'resume'))
-  const covers = $derived(d.templates.filter((t) => t.type === 'cover'))
-  const resumeRows = $derived(resumes.map((t) => ({ ...t, uses: d.templateUses(t.id) })))
-  const coverRows = $derived(covers.map((t) => ({ ...t, uses: d.templateUses(t.id) })))
+  // Load the signed-in user's data; clear everything on sign-out / account switch.
+  $effect(() => {
+    if (auth.user) d.load()
+    else d.reset()
+  })
+
+  const resumes = $derived(d.documents.filter((t) => t.type === 'resume'))
+  const covers = $derived(d.documents.filter((t) => t.type === 'cover'))
+  const resumeRows = $derived(resumes.map((t) => ({ ...t, uses: d.documentUses(t.id) })))
+  const coverRows = $derived(covers.map((t) => ({ ...t, uses: d.documentUses(t.id) })))
 </script>
 
+{#if !auth.ready}
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--faint);font-size:14px">Loading…</div>
+{:else if !auth.session}
+  <LoginPage
+    error={auth.error}
+    onGoogle={() => auth.signInWithGoogle()}
+    onSignIn={(email, password) => auth.signInWithPassword(email, password)}
+    onSignUp={(email, password) => auth.signUpWithPassword(email, password)}
+  />
+{:else}
 <div style="min-height:100vh;background:var(--bg);color:var(--ink);{themeVars(d.theme)}">
   <TopBar
     query={d.query}
-    templateCount={d.templates.length}
+    documentCount={d.documents.length}
     dark={d.dark}
+    userEmail={auth.user?.email ?? ''}
     onQuery={(v) => d.setQuery(v)}
-    onOpenTemplates={() => d.openModal('templates')}
+    onOpenDocuments={() => d.openModal('documents')}
     onOpenAddJob={() => d.openModal('addjob')}
     onToggleDark={() => d.toggleDark()}
+    onSignOut={() => auth.signOut()}
   />
 
   <main class="main">
@@ -80,6 +100,8 @@
       job={d.decoratedModalJob}
       onClose={() => d.closeModal()}
       onAttach={() => d.openModal('attach', d.modal.jobId)}
+      onView={(path) => d.openDocument(path)}
+      onSaveJd={(text) => d.modal.jobId && d.updateJd(d.modal.jobId, text)}
     />
   {/if}
 
@@ -91,22 +113,24 @@
       {covers}
       resumeId={d.modalJob.resumeId}
       coverId={d.modalJob.coverId}
-      onPick={(kind, tplId) => d.modalJob && d.setDoc(d.modalJob.id, kind, tplId)}
-      onOpenTemplates={() => d.openModal('templates')}
+      onPick={(kind, docId) => d.modalJob && d.setDoc(d.modalJob.id, kind, docId)}
+      onOpenDocuments={() => d.openModal('documents')}
       onClose={() => d.closeModal()}
     />
   {/if}
 
-  {#if d.modal.type === 'templates'}
-    <TemplatesModal
+  {#if d.modal.type === 'documents'}
+    <DocumentsModal
       resumes={resumeRows}
       covers={coverRows}
-      draft={d.draftTpl}
-      onName={(v) => (d.draftTpl.name = v)}
-      onType={(v) => (d.draftTpl.type = v)}
-      onRole={(v) => (d.draftTpl.role = v)}
-      onAdd={() => d.addTemplate()}
-      onRemove={(id) => d.removeTemplate(id)}
+      draft={d.draftDoc}
+      onName={(v) => (d.draftDoc.name = v)}
+      onType={(v) => (d.draftDoc.type = v)}
+      onRole={(v) => (d.draftDoc.role = v)}
+      onFile={(file) => (d.draftDocFile = file)}
+      onAdd={() => d.addDocument()}
+      onRemove={(id) => d.removeDocument(id)}
+      onView={(path) => d.openDocument(path)}
       onClose={() => d.closeModal()}
     />
   {/if}
@@ -134,6 +158,7 @@
     />
   {/if}
 </div>
+{/if}
 
 <style>
   .main {

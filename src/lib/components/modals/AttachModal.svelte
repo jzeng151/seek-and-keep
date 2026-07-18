@@ -1,19 +1,19 @@
 <script lang="ts">
-  import type { Template, TemplateType } from '../../types'
+  import type { Document, DocumentType } from '../../types'
   import Modal from '../Modal.svelte'
 
   interface Props {
     company: string
     role: string
-    resumes: Template[]
-    covers: Template[]
+    resumes: Document[]
+    covers: Document[]
     resumeId: string | null
     coverId: string | null
-    onPick: (kind: TemplateType, templateId: string | null) => void
-    onOpenTemplates: () => void
+    onPick: (kind: DocumentType, documentId: string | null) => void
+    onOpenDocuments: () => void
     onClose: () => void
   }
-  let { company, role, resumes, covers, resumeId, coverId, onPick, onOpenTemplates, onClose }: Props =
+  let { company, role, resumes, covers, resumeId, coverId, onPick, onOpenDocuments, onClose }: Props =
     $props()
 
   const selectedRow = 'border-color:var(--accent);background:var(--surface-2)'
@@ -63,7 +63,7 @@
     </div>
   </div>
   <div style="padding:14px 24px;border-top:1px solid var(--hairline);display:flex;align-items:center;background:var(--surface-2)">
-    <button onclick={onOpenTemplates} style="font-size:12.5px;font-weight:600;color:var(--link)">+ Manage templates</button>
+    <button onclick={onOpenDocuments} style="font-size:12.5px;font-weight:600;color:var(--link)">+ Manage documents</button>
     <button onclick={onClose} style="margin-left:auto;height:40px;padding:0 18px;border-radius:9px;font-size:13px;font-weight:700;background:var(--accent);color:var(--accent-ink)">Done</button>
   </div>
 </Modal>

@@ -1,12 +1,12 @@
-import type { Job, Template } from '../src/lib/types'
+import type { Document, Job } from '../src/lib/types'
 
 // Reference "today" used across tests — matches the seed anchor.
 export const NOW = '2026-07-08T12:00:00Z'
 
-export const templates: Template[] = [
-  { id: 'r1', type: 'resume', name: 'Senior Product Designer', role: 'Product' },
-  { id: 'r3', type: 'resume', name: 'Design Systems Focus', role: 'Systems' },
-  { id: 'c1', type: 'cover', name: 'Fintech / Series B', role: 'Fintech' },
+export const documents: Document[] = [
+  { id: 'r1', type: 'resume', name: 'Senior Product Designer', role: 'Product', filePath: null, fileName: null },
+  { id: 'r3', type: 'resume', name: 'Design Systems Focus', role: 'Systems', filePath: 'r3.pdf', fileName: 'design-systems.pdf' },
+  { id: 'c1', type: 'cover', name: 'Fintech / Series B', role: 'Fintech', filePath: null, fileName: null },
 ]
 
 export const figma: Job = {

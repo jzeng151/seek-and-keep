@@ -1,5 +1,5 @@
 import { supabase } from '../supabase'
-import type { Channel, Job, Status, TemplateType } from '../types'
+import type { Channel, Job, Status, DocumentType } from '../types'
 import { rowToJob } from './mappers'
 
 const JOB_SELECT = '*, contacts(*)'
@@ -10,6 +10,7 @@ export interface JobDraft {
   salary: string
   location: string
   status: Status
+  jd: string
 }
 
 /** All jobs with their contacts, newest first (design's array order). */
@@ -34,6 +35,7 @@ export async function createJob(draft: JobDraft): Promise<Job> {
       status: draft.status,
       notify_email: true,
       notify_text: false,
+      jd: draft.jd.trim() || null,
     })
     .select(JOB_SELECT)
     .single()
@@ -48,9 +50,15 @@ export async function setJobNotify(id: string, channel: Channel, value: boolean)
   if (error) throw error
 }
 
-/** Attach or clear a résumé/cover template on a job. */
-export async function setJobDoc(id: string, kind: TemplateType, templateId: string | null): Promise<void> {
-  const patch = kind === 'resume' ? { resume_id: templateId } : { cover_id: templateId }
+/** Attach or clear a résumé/cover document on a job. */
+export async function setJobDoc(id: string, kind: DocumentType, documentId: string | null): Promise<void> {
+  const patch = kind === 'resume' ? { resume_id: documentId } : { cover_id: documentId }
   const { error } = await supabase.from('jobs').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+/** Save (or clear, when null) the job description text. */
+export async function setJobJd(id: string, jd: string | null): Promise<void> {
+  const { error } = await supabase.from('jobs').update({ jd }).eq('id', id)
   if (error) throw error
 }

@@ -38,6 +38,9 @@
         {/each}
       </select>
     </label>
+    <label><span style={labelText}>Job description <span style="font-weight:400;color:var(--faint)">(optional)</span></span>
+      <textarea value={draft.jd} oninput={(e) => onField('jd', e.currentTarget.value)} placeholder="Paste or write the job description…" style="width:100%;min-height:96px;resize:vertical;padding:10px 12px;border:1px solid var(--border-2);border-radius:9px;outline:none;background:var(--surface);color:var(--ink);font-size:14px;line-height:1.6;font-family:inherit"></textarea>
+    </label>
   </div>
   <div style="padding:16px 24px;border-top:1px solid var(--hairline);display:flex;gap:10px;justify-content:flex-end;background:var(--surface-2)">
     <button onclick={onClose} style="height:40px;padding:0 16px;border-radius:9px;font-size:13px;font-weight:600;{GHOST_BTN}">Cancel</button>

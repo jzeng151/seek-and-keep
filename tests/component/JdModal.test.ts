@@ -3,12 +3,12 @@ import { render, screen, fireEvent } from '@testing-library/svelte'
 import JdModal from '../../src/lib/components/modals/JdModal.svelte'
 import { decorateJob } from '../../src/lib/logic/jobs'
 import { computeTheme } from '../../src/lib/logic/theme'
-import { figma, templates } from '../fixtures'
+import { figma, documents } from '../fixtures'
 
-const job = decorateJob(figma, { templates, theme: computeTheme('#1F53DE', false), config: { density: 'comfortable', showSalary: true } })
+const job = decorateJob(figma, { documents, theme: computeTheme('#1F53DE', false), config: { density: 'comfortable', showSalary: true } })
 
 function setup(props = {}) {
-  const handlers = { onClose: vi.fn(), onAttach: vi.fn() }
+  const handlers = { onClose: vi.fn(), onAttach: vi.fn(), onView: vi.fn(), onSaveJd: vi.fn() }
   render(JdModal, { props: { job, ...handlers, ...props } })
   return handlers
 }
@@ -34,5 +34,31 @@ describe('JdModal', () => {
     const h = setup()
     await fireEvent.keyDown(window, { key: 'Escape' })
     expect(h.onClose).toHaveBeenCalledOnce()
+  })
+
+  it('shows a View link for an attached résumé file and calls onView with its path', async () => {
+    const h = setup()
+    // figma uses résumé r3, which has file r3.pdf
+    await fireEvent.click(screen.getByRole('button', { name: 'View résumé file' }))
+    expect(h.onView).toHaveBeenCalledWith('r3.pdf')
+  })
+
+  it('edits an empty JD from blank and saves the text', async () => {
+    const h = setup()
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit description' }))
+    const box = screen.getByRole('textbox', { name: 'Job description' }) as HTMLTextAreaElement
+    // starts blank because the job has no stored JD (only generated boilerplate)
+    expect(box.value).toBe('')
+    await fireEvent.input(box, { target: { value: 'Real JD text' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(h.onSaveJd).toHaveBeenCalledWith('Real JD text')
+  })
+
+  it('cancels editing without saving', async () => {
+    const h = setup()
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit description' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(h.onSaveJd).not.toHaveBeenCalled()
+    expect(screen.getByText(/About the role/)).toBeInTheDocument()
   })
 })

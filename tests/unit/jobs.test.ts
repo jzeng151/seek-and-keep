@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { companyInitials, decorateJob, filterJobs, initials, jdFor } from '../../src/lib/logic/jobs'
 import { computeTheme } from '../../src/lib/logic/theme'
-import { airtable, figma, jobs, templates } from '../fixtures'
+import { airtable, figma, jobs, documents } from '../fixtures'
 
-const light = { templates, theme: computeTheme('#1F53DE', false), config: { density: 'comfortable' as const, showSalary: true } }
+const light = { documents, theme: computeTheme('#1F53DE', false), config: { density: 'comfortable' as const, showSalary: true } }
 
 describe('initials helpers', () => {
   it('takes first letters of first two words', () => {

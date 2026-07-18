@@ -3,9 +3,9 @@ import { render, screen, fireEvent } from '@testing-library/svelte'
 import JobRow from '../../src/lib/components/JobRow.svelte'
 import { decorateJob } from '../../src/lib/logic/jobs'
 import { computeTheme } from '../../src/lib/logic/theme'
-import { figma, airtable, templates } from '../fixtures'
+import { figma, airtable, documents } from '../fixtures'
 
-const deps = { templates, theme: computeTheme('#1F53DE', false), config: { density: 'comfortable' as const, showSalary: true } }
+const deps = { documents, theme: computeTheme('#1F53DE', false), config: { density: 'comfortable' as const, showSalary: true } }
 
 function renderRow(job = figma, overrides = {}) {
   const handlers = { onViewJD: vi.fn(), onAttach: vi.fn(), onToggleEmail: vi.fn(), onToggleText: vi.fn() }

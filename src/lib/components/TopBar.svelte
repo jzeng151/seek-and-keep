@@ -3,15 +3,19 @@
 
   interface Props {
     query: string
-    templateCount: number
+    documentCount: number
     dark: boolean
+    userEmail: string
     onQuery: (value: string) => void
-    onOpenTemplates: () => void
+    onOpenDocuments: () => void
     onOpenAddJob: () => void
     onToggleDark: () => void
+    onSignOut: () => void
   }
-  let { query, templateCount, dark, onQuery, onOpenTemplates, onOpenAddJob, onToggleDark }: Props =
+  let { query, documentCount, dark, userEmail, onQuery, onOpenDocuments, onOpenAddJob, onToggleDark, onSignOut }: Props =
     $props()
+
+  const initial = $derived((userEmail.trim()[0] ?? '?').toUpperCase())
 </script>
 
 <header
@@ -42,11 +46,11 @@
 
     <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
       <button
-        onclick={onOpenTemplates}
+        onclick={onOpenDocuments}
         style="display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border:1px solid var(--border-2);border-radius:9px;background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-2)"
       >
-        <span aria-hidden="true" style="font-size:14px">📄</span> Templates
-        <span style="color:var(--faint);font-weight:500">{templateCount}</span>
+        <span aria-hidden="true" style="font-size:14px">📄</span> Documents
+        <span style="color:var(--faint);font-weight:500">{documentCount}</span>
       </button>
       <button
         onclick={onOpenAddJob}
@@ -60,11 +64,17 @@
       >
         <span aria-hidden="true">{dark ? '☀' : '🌙'}</span>
       </button>
+      <button
+        onclick={onSignOut}
+        style="height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--border-2);background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-2)"
+        >Sign out</button
+      >
       <div
-        aria-hidden="true"
+        title={userEmail}
+        aria-label="Signed in as {userEmail}"
         style="width:38px;height:38px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted)"
       >
-        AL
+        {initial}
       </div>
     </div>
   </div>

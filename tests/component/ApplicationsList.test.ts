@@ -4,9 +4,9 @@ import ApplicationsList from '../../src/lib/components/ApplicationsList.svelte'
 import { decorateJob } from '../../src/lib/logic/jobs'
 import { computeTheme } from '../../src/lib/logic/theme'
 import { buildTabs } from '../../src/lib/logic/stats'
-import { figma, airtable, jobs, templates } from '../fixtures'
+import { figma, airtable, jobs, documents } from '../fixtures'
 
-const deps = { templates, theme: computeTheme('#1F53DE', false), config: { density: 'comfortable' as const, showSalary: true } }
+const deps = { documents, theme: computeTheme('#1F53DE', false), config: { density: 'comfortable' as const, showSalary: true } }
 const decorated = [decorateJob(figma, deps), decorateJob(airtable, deps)]
 
 function setup(props = {}) {

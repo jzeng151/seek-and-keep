@@ -1,4 +1,4 @@
-import type { AppConfig, Job, Template } from '../types'
+import type { AppConfig, Document, Job } from '../types'
 import type { Theme } from './theme'
 import { statusStyle } from './status'
 import { formatUpdated } from './dates'
@@ -73,6 +73,10 @@ export interface DecoratedJob {
   coverAria: string
   resumeChipStyle: string
   coverChipStyle: string
+  resumeFilePath: string | null
+  resumeFileName: string | null
+  coverFilePath: string | null
+  coverFileName: string | null
   nextText: string
   nextStyle: string
   rowPad: string
@@ -82,10 +86,12 @@ export interface DecoratedJob {
   textAria: string
   jdAria: string
   jdFull: string
+  /** Stored JD text (empty when none) — seeds the inline editor, blank if unset. */
+  jdRaw: string
 }
 
 export interface DecorateDeps {
-  templates: Template[]
+  documents: Document[]
   theme: Theme
   config: Pick<AppConfig, 'density' | 'showSalary'>
 }
@@ -96,11 +102,11 @@ const CHIP_EMPTY = 'background:transparent;color:var(--muted);border:1px dashed 
 
 /** Produce the display-ready shape for a job row / JD modal. Verbatim from decorateJob(j). */
 export function decorateJob(job: Job, deps: DecorateDeps): DecoratedJob {
-  const { templates, theme, config } = deps
+  const { documents, theme, config } = deps
   const dark = theme.dark
-  const tpl = (id: string | null) => templates.find((t) => t.id === id)
-  const r = tpl(job.resumeId)
-  const c = tpl(job.coverId)
+  const doc = (id: string | null) => documents.find((t) => t.id === id)
+  const r = doc(job.resumeId)
+  const c = doc(job.coverId)
   const contacts = job.contacts || []
 
   const meta = [config.showSalary ? job.salary : null, job.location, `Updated ${formatUpdated(job.updatedAt)}`]
@@ -162,6 +168,10 @@ export function decorateJob(job: Job, deps: DecorateDeps): DecoratedJob {
       'Change for ' + job.company + ' ' + job.role,
     resumeChipStyle: r ? resumeAtt : CHIP_EMPTY,
     coverChipStyle: c ? coverAtt : CHIP_EMPTY,
+    resumeFilePath: r?.filePath ?? null,
+    resumeFileName: r?.fileName ?? null,
+    coverFilePath: c?.filePath ?? null,
+    coverFileName: c?.fileName ?? null,
     nextText: job.next ? job.next.label : 'No follow-up scheduled',
     nextStyle: `color:${nextColor}`,
     rowPad: config.density === 'compact' ? '11px 15px' : '15px 17px',
@@ -171,5 +181,6 @@ export function decorateJob(job: Job, deps: DecorateDeps): DecoratedJob {
     textAria: (job.notify.text ? 'Turn off' : 'Turn on') + ' text reminders for ' + job.company,
     jdAria: 'View job description for ' + job.company + ' ' + job.role,
     jdFull: jdFor(job),
+    jdRaw: job.jd ?? '',
   }
 }

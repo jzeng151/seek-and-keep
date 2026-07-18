@@ -2,8 +2,40 @@
 -- Reference "today" is 2026-07-08 (Tuesday). All times are UTC so display formatting
 -- (which formats in UTC) reproduces the mock exactly. Set VITE_APP_NOW=2026-07-08T12:00:00Z.
 
--- Templates -----------------------------------------------------------------
-insert into templates (id, type, name, role) values
+-- Demo user -----------------------------------------------------------------
+-- A local-only auth user so seeded data has an owner and tests can sign in
+-- (demo@local.test / password123). Setting the JWT claim below makes
+-- `default auth.uid()` resolve to this user, so the data inserts that follow
+-- don't need to list user_id.
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+) values (
+  '00000000-0000-0000-0000-000000000000',
+  '00000000-0000-4000-8000-0000000000aa',
+  'authenticated', 'authenticated', 'demo@local.test',
+  extensions.crypt('password123', extensions.gen_salt('bf')),
+  now(), now(), now(),
+  '{"provider":"email","providers":["email"]}', '{}',
+  '', '', '', ''
+);
+
+insert into auth.identities (
+  provider_id, user_id, identity_data, provider,
+  last_sign_in_at, created_at, updated_at
+) values (
+  '00000000-0000-4000-8000-0000000000aa',
+  '00000000-0000-4000-8000-0000000000aa',
+  '{"sub":"00000000-0000-4000-8000-0000000000aa","email":"demo@local.test"}',
+  'email', now(), now(), now()
+);
+
+set request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000aa"}';
+
+-- Documents -----------------------------------------------------------------
+insert into documents (id, type, name, role) values
   ('10000000-0000-4000-8000-000000000001', 'resume', 'Senior Product Designer', 'Product'),
   ('10000000-0000-4000-8000-000000000002', 'resume', 'Design Engineer', 'Eng-adjacent'),
   ('10000000-0000-4000-8000-000000000003', 'resume', 'Design Systems Focus', 'Systems'),
@@ -61,4 +93,4 @@ insert into follow_ups (job_id, action, detail, channel, due_at, timing) values
   ('20000000-0000-4000-8000-000000000004', 'Check in with Tom', 'After phone screen', 'email', '2026-07-12T09:00:00Z', '2day');
 
 -- Notification defaults ------------------------------------------------------
-insert into notification_settings (id, timing, email, text) values (1, '1day', true, true);
+insert into notification_settings (timing, email, text) values ('1day', true, true);

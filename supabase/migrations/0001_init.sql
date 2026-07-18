@@ -7,12 +7,15 @@ create type job_status as enum (
   'Saved', 'Applied', 'Phone screen', 'Interview', 'Offer', 'Accepted', 'Rejected', 'Ghosted'
 );
 
--- Reusable résumé / cover-letter templates.
-create table templates (
+-- Reusable résumé / cover-letter documents. May optionally carry an uploaded
+-- file (stored in the `documents` storage bucket below).
+create table documents (
   id         uuid primary key default gen_random_uuid(),
   type       text not null check (type in ('resume', 'cover')),
   name       text not null,
   role       text not null default 'General',
+  file_path  text,
+  file_name  text,
   created_at timestamptz not null default now()
 );
 
@@ -27,9 +30,9 @@ create table jobs (
   updated_at   timestamptz not null default now(),
   notify_email boolean not null default false,
   notify_text  boolean not null default false,
-  -- Removing a template nulls the reference (design's removeTemplate behaviour).
-  resume_id    uuid references templates (id) on delete set null,
-  cover_id     uuid references templates (id) on delete set null,
+  -- Removing a document nulls the reference (design's removeDocument behaviour).
+  resume_id    uuid references documents (id) on delete set null,
+  cover_id     uuid references documents (id) on delete set null,
   next_label   text,
   next_urgency text check (next_urgency in ('today', 'soon', 'later')),
   jd           text,
@@ -72,13 +75,13 @@ create index follow_ups_due_at_idx on follow_ups (due_at);
 create index jobs_created_at_idx on jobs (created_at desc);
 
 -- Permissive RLS (local dev, single-user). Real auth would replace these.
-alter table templates enable row level security;
+alter table documents enable row level security;
 alter table jobs enable row level security;
 alter table contacts enable row level security;
 alter table follow_ups enable row level security;
 alter table notification_settings enable row level security;
 
-create policy anon_all on templates             for all using (true) with check (true);
+create policy anon_all on documents             for all using (true) with check (true);
 create policy anon_all on jobs                   for all using (true) with check (true);
 create policy anon_all on contacts               for all using (true) with check (true);
 create policy anon_all on follow_ups             for all using (true) with check (true);
@@ -89,3 +92,13 @@ create policy anon_all on notification_settings  for all using (true) with check
 grant usage on schema public to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
 grant all on all sequences in schema public to anon, authenticated;
+
+-- Storage: private bucket for uploaded document files. View/download uses
+-- short-lived signed URLs. Permissive object policy (same posture as the table
+-- policies above — NOT production-safe).
+insert into storage.buckets (id, name, public)
+  values ('documents', 'documents', false)
+  on conflict (id) do nothing;
+
+create policy documents_anon_all on storage.objects
+  for all using (bucket_id = 'documents') with check (bucket_id = 'documents');

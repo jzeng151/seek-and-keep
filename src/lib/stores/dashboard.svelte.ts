@@ -1,16 +1,25 @@
-import type { AppConfig, Channel, FollowUp, Job, Notif, Template, TemplateType, Timing } from '../types'
+import type { AppConfig, Channel, Document, DocumentType, FollowUp, Job, Notif, Timing } from '../types'
 import { DEFAULT_CONFIG } from '../types'
 import { computeTheme } from '../logic/theme'
 import { buildTabs, computeStats } from '../logic/stats'
 import { decorateJob, filterJobs } from '../logic/jobs'
 import { decorateFollowUp, sortFollowUps } from '../logic/followups'
+import { validateDocumentFile } from '../logic/documents'
 import { getNow } from '../logic/dates'
 import * as jobsApi from '../data/jobs'
-import * as templatesApi from '../data/templates'
+import * as documentsApi from '../data/documents'
 import * as followUpsApi from '../data/followUps'
 import * as settingsApi from '../data/settings'
 
-export type ModalType = 'jd' | 'attach' | 'templates' | 'addjob' | 'settings' | null
+export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | null
+
+/** Readable message from a thrown value. Supabase/PostgREST errors are plain
+ * `{ message, ... }` objects (not Error instances), which stringify to "[object Object]". */
+function errText(e: unknown): string {
+  if (e instanceof Error) return e.message
+  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: unknown }).message)
+  return String(e)
+}
 
 /**
  * Single source of truth for the dashboard. Holds server-synced collections plus
@@ -19,7 +28,7 @@ export type ModalType = 'jd' | 'attach' | 'templates' | 'addjob' | 'settings' | 
  */
 export class DashboardStore {
   jobs = $state<Job[]>([])
-  templates = $state<Template[]>([])
+  documents = $state<Document[]>([])
   followUps = $state<FollowUp[]>([])
   notif = $state<Notif>({ timing: '1day', email: true, text: true })
 
@@ -31,8 +40,9 @@ export class DashboardStore {
   loading = $state(true)
   error = $state<string | null>(null)
 
-  draftJob = $state<jobsApi.JobDraft>({ company: '', role: '', salary: '', location: '', status: 'Applied' })
-  draftTpl = $state<templatesApi.TemplateDraft>({ name: '', type: 'resume', role: '' })
+  draftJob = $state<jobsApi.JobDraft>({ company: '', role: '', salary: '', location: '', status: 'Applied', jd: '' })
+  draftDoc = $state<documentsApi.DocumentDraft>({ name: '', type: 'resume', role: '' })
+  draftDocFile = $state<File | null>(null)
 
   now = getNow()
 
@@ -42,7 +52,7 @@ export class DashboardStore {
 
   decoratedJobs = $derived.by(() =>
     filterJobs(this.jobs, this.query, this.filter).map((j) =>
-      decorateJob(j, { templates: this.templates, theme: this.theme, config: this.config }),
+      decorateJob(j, { documents: this.documents, theme: this.theme, config: this.config }),
     ),
   )
 
@@ -61,7 +71,7 @@ export class DashboardStore {
   modalJob = $derived(this.jobs.find((j) => j.id === this.modal.jobId) ?? null)
   decoratedModalJob = $derived.by(() =>
     this.modalJob
-      ? decorateJob(this.modalJob, { templates: this.templates, theme: this.theme, config: this.config })
+      ? decorateJob(this.modalJob, { documents: this.documents, theme: this.theme, config: this.config })
       : null,
   )
 
@@ -70,28 +80,39 @@ export class DashboardStore {
     this.loading = true
     this.error = null
     try {
-      const [jobs, templates, followUps, notif] = await Promise.all([
+      const [jobs, documents, followUps, notif] = await Promise.all([
         jobsApi.listJobs(),
-        templatesApi.listTemplates(),
+        documentsApi.listDocuments(),
         followUpsApi.listFollowUps(),
         settingsApi.getSettings(),
       ])
       this.jobs = jobs
-      this.templates = templates
+      this.documents = documents
       this.followUps = followUps
       this.notif = notif
     } catch (e) {
-      this.error = e instanceof Error ? e.message : String(e)
+      this.error = errText(e)
     } finally {
       this.loading = false
     }
+  }
+
+  /** Clear all user data (on sign-out or account switch) so nothing leaks across sessions. */
+  reset() {
+    this.jobs = []
+    this.documents = []
+    this.followUps = []
+    this.notif = { timing: '1day', email: true, text: true }
+    this.error = null
+    this.loading = true
+    this.closeModal()
   }
 
   private async persist(fn: () => Promise<unknown>) {
     try {
       await fn()
     } catch (e) {
-      this.error = e instanceof Error ? e.message : String(e)
+      this.error = errText(e)
       await this.load() // resync after a failed optimistic update
     }
   }
@@ -122,12 +143,21 @@ export class DashboardStore {
     this.persist(() => jobsApi.setJobNotify(jobId, channel, value))
   }
 
-  setDoc(jobId: string, kind: TemplateType, templateId: string | null) {
+  setDoc(jobId: string, kind: DocumentType, documentId: string | null) {
     const job = this.jobs.find((j) => j.id === jobId)
     if (!job) return
-    if (kind === 'resume') job.resumeId = templateId
-    else job.coverId = templateId
-    this.persist(() => jobsApi.setJobDoc(jobId, kind, templateId))
+    if (kind === 'resume') job.resumeId = documentId
+    else job.coverId = documentId
+    this.persist(() => jobsApi.setJobDoc(jobId, kind, documentId))
+  }
+
+  /** Save the job-description text (empty string clears it back to the fallback). */
+  updateJd(jobId: string, text: string) {
+    const job = this.jobs.find((j) => j.id === jobId)
+    if (!job) return
+    const value = text.trim() ? text : null
+    job.jd = value
+    this.persist(() => jobsApi.setJobJd(jobId, value))
   }
 
   async addJob() {
@@ -137,34 +167,54 @@ export class DashboardStore {
       const job = await jobsApi.createJob(draft)
       this.jobs = [job, ...this.jobs]
     }).then(() => {
-      this.draftJob = { company: '', role: '', salary: '', location: '', status: 'Applied' }
+      this.draftJob = { company: '', role: '', salary: '', location: '', status: 'Applied', jd: '' }
       this.closeModal()
     })
   }
 
-  // ---- templates ----------------------------------------------------------
-  async addTemplate() {
-    if (!this.draftTpl.name.trim()) return
-    const draft = { ...this.draftTpl }
+  // ---- documents ----------------------------------------------------------
+  async addDocument() {
+    if (!this.draftDoc.name.trim()) return
+    const file = this.draftDocFile
+    if (file) {
+      const err = validateDocumentFile(file)
+      if (err) {
+        this.error = err
+        return
+      }
+    }
+    const draft = { ...this.draftDoc }
     await this.persist(async () => {
-      const tpl = await templatesApi.createTemplate(draft)
-      this.templates = [...this.templates, tpl]
+      const doc = await documentsApi.createDocument(draft, file ?? undefined)
+      this.documents = [...this.documents, doc]
     })
-    this.draftTpl = { name: '', type: draft.type, role: '' }
+    this.draftDoc = { name: '', type: draft.type, role: '' }
+    this.draftDocFile = null
   }
 
-  removeTemplate(id: string) {
-    this.templates = this.templates.filter((t) => t.id !== id)
+  removeDocument(id: string) {
+    const doc = this.documents.find((d) => d.id === id)
+    this.documents = this.documents.filter((t) => t.id !== id)
     for (const j of this.jobs) {
       if (j.resumeId === id) j.resumeId = null
       if (j.coverId === id) j.coverId = null
     }
-    this.persist(() => templatesApi.deleteTemplate(id))
+    this.persist(() => documentsApi.deleteDocument(id, doc?.filePath))
   }
 
-  templateUses(id: string): string {
+  documentUses(id: string): string {
     const n = this.jobs.filter((j) => j.resumeId === id || j.coverId === id).length
     return `${n} job${n === 1 ? '' : 's'}`
+  }
+
+  /** Open an uploaded file in a new tab via a short-lived signed URL. */
+  async openDocument(filePath: string) {
+    try {
+      const url = await documentsApi.signedUrl(filePath)
+      window.open(url, '_blank')
+    } catch (e) {
+      this.error = errText(e)
+    }
   }
 
   // ---- follow-ups ---------------------------------------------------------
@@ -190,7 +240,7 @@ export class DashboardStore {
   // ---- settings -----------------------------------------------------------
   setNotif(field: keyof Notif, value: Notif[keyof Notif]) {
     this.notif = { ...this.notif, [field]: value }
-    this.persist(() => settingsApi.updateSettings({ [field]: value }))
+    this.persist(() => settingsApi.updateSettings(this.notif))
   }
 }
 

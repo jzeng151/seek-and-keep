@@ -4,7 +4,18 @@ A single-page job-application tracker built with **Svelte 5 (runes) + Vite + Typ
 by a **local Supabase** (Postgres) database. It is a faithful implementation of the
 `Job Dashboard.dc.html` Claude Design: a stats overview, an "upcoming follow-ups" queue with a
 hero next-up card, a filterable/searchable applications list, dark mode, and five modals
-(view JD, attach documents, manage templates, add job, notification settings).
+(view/edit JD, attach documents, manage documents, add job, notification settings).
+
+Documents (reusable résumés & cover letters) may optionally carry an uploaded file (PDF or
+DOCX, max 5 MB), stored in a private **Supabase Storage** bucket named `documents`;
+view/download opens the file via a short-lived signed URL. Job descriptions are editable
+inline in the JD modal and can be entered when adding a job.
+
+**Auth:** the app is gated behind a login page (Google OAuth + email/password via Supabase
+Auth). Data is **per-user isolated** — every table carries a `user_id` and RLS scopes all
+reads/writes to the signed-in user (`auth.uid()`), so no account can see another's data. The
+anon/publishable key alone can't read anything. Sign-up is open (no allowlist); each account
+gets its own private jobs, documents, follow-ups, and settings.
 
 ## Prerequisites
 
@@ -61,7 +72,7 @@ src/lib/
   stores/      dashboard.svelte.ts — runes state, $derived display data, persisted actions
   components/  Presentational Svelte components (props + callbacks) + modals/
 src/App.svelte Wires the store to the components
-supabase/      migration (schema + permissive RLS) and seed (ported demo data)
+supabase/      migration (schema + permissive RLS + `documents` storage bucket) and seed (ported demo data)
 ```
 
 The design's React-flavoured `DCLogic` class was decomposed: computed values became pure
@@ -70,10 +81,19 @@ mutation persists to Supabase (optimistic local update, reload on failure).
 
 ## Notes
 
-- **Single-user, no auth** — matches the design (no login screen). RLS is enabled with a
-  permissive `using(true)` policy for local development; this is **not** production-safe.
+- **Auth + per-user RLS** — every table has a `user_id` (`0002_auth.sql`) and RLS scopes all
+  access to `auth.uid()`; the anon role's grants are revoked, and the `documents` bucket is
+  scoped to the object owner. Seeded demo data (and the local `demo@local.test` / `password123`
+  user used by tests) is created in `seed.sql`. Google OAuth is configured in the Supabase
+  dashboard for cloud (see below); local dev/tests use email/password.
+- **Local `db reset` gotcha:** after `supabase db reset`, the Kong gateway keeps stale routing to
+  the restarted auth/storage containers and returns 502 until bounced. The e2e global setup does
+  this automatically; for a manual integration run, `docker restart supabase_kong_seek-and-keep`
+  after a reset (or `npm run db:stop && npm run db:start`).
 - Dates use real `timestamptz` columns; a pure util derives the today/soon/later buckets and
   display labels. (The dashboard header shows the calendar-correct weekday, which is why July 8
   2026 reads "Wednesday" rather than the mock's inconsistent "Tuesday".)
-- Sending email/SMS, notification scheduling, and résumé file uploads are out of scope — the UI
-  records channel/timing preferences and references template names, as in the design.
+- File-upload limits (PDF/DOCX, 5 MB) are enforced client-side (`logic/documents.ts`); the
+  bucket's own size cap is the only server backstop.
+- Sending email/SMS and notification scheduling are out of scope — the UI records channel/timing
+  preferences, as in the design.

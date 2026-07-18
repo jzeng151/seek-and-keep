@@ -14,12 +14,14 @@ dist-ssr
 
 # Env & secrets
 .env
+.env.test
 .env.*.local
 
 # Test artifacts
 /test-results
 /playwright-report
 /playwright/.cache
+e2e/.auth
 coverage
 
 # Editor directories and files

@@ -1,16 +1,16 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/svelte'
 import AttachModal from '../../src/lib/components/modals/AttachModal.svelte'
-import type { Template } from '../../src/lib/types'
+import type { Document } from '../../src/lib/types'
 
-const resumes: Template[] = [
-  { id: 'r1', type: 'resume', name: 'Senior Product Designer', role: 'Product' },
-  { id: 'r3', type: 'resume', name: 'Design Systems Focus', role: 'Systems' },
+const resumes: Document[] = [
+  { id: 'r1', type: 'resume', name: 'Senior Product Designer', role: 'Product', filePath: null, fileName: null },
+  { id: 'r3', type: 'resume', name: 'Design Systems Focus', role: 'Systems', filePath: null, fileName: null },
 ]
-const covers: Template[] = [{ id: 'c1', type: 'cover', name: 'Fintech / Series B', role: 'Fintech' }]
+const covers: Document[] = [{ id: 'c1', type: 'cover', name: 'Fintech / Series B', role: 'Fintech', filePath: null, fileName: null }]
 
 function setup(props = {}) {
-  const handlers = { onPick: vi.fn(), onOpenTemplates: vi.fn(), onClose: vi.fn() }
+  const handlers = { onPick: vi.fn(), onOpenDocuments: vi.fn(), onClose: vi.fn() }
   render(AttachModal, {
     props: { company: 'Figma', role: 'Sr. PD', resumes, covers, resumeId: 'r3', coverId: null, ...handlers, ...props },
   })

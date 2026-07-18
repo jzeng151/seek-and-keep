@@ -1,17 +1,29 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { supabase } from '../../src/lib/supabase'
-import { createJob, listJobs, setJobDoc, setJobNotify } from '../../src/lib/data/jobs'
-import { createTemplate, deleteTemplate, listTemplates } from '../../src/lib/data/templates'
+import { createJob, listJobs, setJobDoc, setJobJd, setJobNotify } from '../../src/lib/data/jobs'
+import { createDocument, deleteDocument, listDocuments, signedUrl } from '../../src/lib/data/documents'
 import { deleteFollowUp, listFollowUps } from '../../src/lib/data/followUps'
 import { getSettings, updateSettings } from '../../src/lib/data/settings'
 
 // Integration tests hit the local Supabase stack (`npm run db:start && npm run db:reset`).
-// They create and clean up their own rows so they can run against the seeded DB in any order.
+// They sign in as the seeded demo user (RLS scopes every query to that user), then
+// create and clean up their own rows so they can run against the seeded DB in any order.
 let reachable = false
 beforeAll(async () => {
-  const { error } = await supabase.from('templates').select('id').limit(1)
+  const { error: authErr } = await supabase.auth.signInWithPassword({
+    email: 'demo@local.test',
+    password: 'password123',
+  })
+  if (authErr) {
+    console.warn('Auth failed — skipping integration tests.', authErr.message)
+    return
+  }
+  const { error } = await supabase.from('documents').select('id').limit(1)
   reachable = !error
   if (!reachable) console.warn('Supabase unreachable — skipping integration tests.')
+})
+afterAll(async () => {
+  await supabase.auth.signOut()
 })
 
 async function figmaJobId(): Promise<string> {
@@ -20,11 +32,11 @@ async function figmaJobId(): Promise<string> {
 }
 
 describe('seeded reads', () => {
-  it('lists the seeded templates and settings', async (ctx) => {
+  it('lists the seeded documents and settings', async (ctx) => {
     if (!reachable) return ctx.skip()
-    const templates = await listTemplates()
-    expect(templates.length).toBeGreaterThanOrEqual(7)
-    expect(templates.map((t) => t.name)).toContain('Senior Product Designer')
+    const documents = await listDocuments()
+    expect(documents.length).toBeGreaterThanOrEqual(7)
+    expect(documents.map((t) => t.name)).toContain('Senior Product Designer')
 
     const notif = await getSettings()
     expect(notif).toMatchObject({ timing: '1day', email: true, text: true })
@@ -51,7 +63,7 @@ describe('seeded reads', () => {
 describe('mutations', () => {
   it('creates a job with the right defaults, then removes it', async (ctx) => {
     if (!reachable) return ctx.skip()
-    const job = await createJob({ company: 'TestCo', role: '', salary: '', location: '', status: 'Applied' })
+    const job = await createJob({ company: 'TestCo', role: '', salary: '', location: '', status: 'Applied', jd: '' })
     try {
       expect(job.role).toBe('—')
       expect(job.salary).toBe('—')
@@ -74,21 +86,57 @@ describe('mutations', () => {
     expect(jobs.find((j) => j.id === id)?.notify.text).toBe(false)
   })
 
-  it('nulls a job doc reference when its template is deleted (FK SET NULL)', async (ctx) => {
+  it('nulls a job doc reference when its document is deleted (FK SET NULL)', async (ctx) => {
     if (!reachable) return ctx.skip()
-    const tpl = await createTemplate({ name: 'Temp Résumé', type: 'resume', role: 'Test' })
-    const job = await createJob({ company: 'DocCo', role: 'X', salary: '', location: '', status: 'Applied' })
+    const doc = await createDocument({ name: 'Temp Résumé', type: 'resume', role: 'Test' })
+    const job = await createJob({ company: 'DocCo', role: 'X', salary: '', location: '', status: 'Applied', jd: '' })
     try {
-      await setJobDoc(job.id, 'resume', tpl.id)
+      await setJobDoc(job.id, 'resume', doc.id)
       let jobs = await listJobs()
-      expect(jobs.find((j) => j.id === job.id)?.resumeId).toBe(tpl.id)
+      expect(jobs.find((j) => j.id === job.id)?.resumeId).toBe(doc.id)
 
-      await deleteTemplate(tpl.id)
+      await deleteDocument(doc.id)
       jobs = await listJobs()
       expect(jobs.find((j) => j.id === job.id)?.resumeId).toBeNull()
     } finally {
       await supabase.from('jobs').delete().eq('id', job.id)
-      await supabase.from('templates').delete().eq('id', tpl.id)
+      await supabase.from('documents').delete().eq('id', doc.id)
+    }
+  })
+
+  it('uploads a file, resolves a signed URL, and cleans up the object on delete', async (ctx) => {
+    if (!reachable) return ctx.skip()
+    const file = new File(['%PDF-1.4 test'], 'sample.pdf', { type: 'application/pdf' })
+    const doc = await createDocument({ name: 'Uploaded Résumé', type: 'resume', role: 'Test' }, file)
+    try {
+      expect(doc.filePath).toBeTruthy()
+      expect(doc.fileName).toBe('sample.pdf')
+
+      const url = await signedUrl(doc.filePath!)
+      expect(url).toContain(doc.filePath!)
+      const res = await fetch(url)
+      expect(res.ok).toBe(true)
+    } finally {
+      await deleteDocument(doc.id, doc.filePath)
+    }
+    // the storage object is gone → a fresh signed URL still issues, but the object 404s
+    const gone = await supabase.storage.from('documents').download(doc.filePath!)
+    expect(gone.error).toBeTruthy()
+  })
+
+  it('saves and clears a job description', async (ctx) => {
+    if (!reachable) return ctx.skip()
+    const job = await createJob({ company: 'JdCo', role: 'X', salary: '', location: '', status: 'Applied', jd: '' })
+    try {
+      await setJobJd(job.id, 'Custom JD body')
+      let jobs = await listJobs()
+      expect(jobs.find((j) => j.id === job.id)?.jd).toBe('Custom JD body')
+
+      await setJobJd(job.id, null)
+      jobs = await listJobs()
+      expect(jobs.find((j) => j.id === job.id)?.jd).toBeNull()
+    } finally {
+      await supabase.from('jobs').delete().eq('id', job.id)
     }
   })
 
@@ -107,9 +155,9 @@ describe('mutations', () => {
 
   it('updates notification defaults, then restores them', async (ctx) => {
     if (!reachable) return ctx.skip()
-    await updateSettings({ timing: '3day', text: false })
+    await updateSettings({ timing: '3day', email: true, text: false })
     expect(await getSettings()).toMatchObject({ timing: '3day', text: false })
-    await updateSettings({ timing: '1day', text: true })
+    await updateSettings({ timing: '1day', email: true, text: true })
     expect(await getSettings()).toMatchObject({ timing: '1day', text: true })
   })
 })

@@ -42,6 +42,7 @@ export type Database = {
           name: string
           position: number
           role: string
+          user_id: string
         }
         Insert: {
           email?: string
@@ -50,6 +51,7 @@ export type Database = {
           name: string
           position?: number
           role?: string
+          user_id?: string
         }
         Update: {
           email?: string
@@ -58,6 +60,7 @@ export type Database = {
           name?: string
           position?: number
           role?: string
+          user_id?: string
         }
         Relationships: [
           {
@@ -69,6 +72,39 @@ export type Database = {
           },
         ]
       }
+      documents: {
+        Row: {
+          created_at: string
+          file_name: string | null
+          file_path: string | null
+          id: string
+          name: string
+          role: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          name: string
+          role?: string
+          type: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          name?: string
+          role?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       follow_ups: {
         Row: {
           action: string
@@ -78,6 +114,7 @@ export type Database = {
           id: string
           job_id: string
           timing: string
+          user_id: string
         }
         Insert: {
           action: string
@@ -87,6 +124,7 @@ export type Database = {
           id?: string
           job_id: string
           timing?: string
+          user_id?: string
         }
         Update: {
           action?: string
@@ -96,6 +134,7 @@ export type Database = {
           id?: string
           job_id?: string
           timing?: string
+          user_id?: string
         }
         Relationships: [
           {
@@ -124,6 +163,7 @@ export type Database = {
           salary: string
           status: Database["public"]["Enums"]["job_status"]
           updated_at: string
+          user_id: string
         }
         Insert: {
           company: string
@@ -141,6 +181,7 @@ export type Database = {
           salary?: string
           status?: Database["public"]["Enums"]["job_status"]
           updated_at?: string
+          user_id?: string
         }
         Update: {
           company?: string
@@ -158,20 +199,21 @@ export type Database = {
           salary?: string
           status?: Database["public"]["Enums"]["job_status"]
           updated_at?: string
+          user_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "jobs_cover_id_fkey"
             columns: ["cover_id"]
             isOneToOne: false
-            referencedRelation: "templates"
+            referencedRelation: "documents"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "jobs_resume_id_fkey"
             columns: ["resume_id"]
             isOneToOne: false
-            referencedRelation: "templates"
+            referencedRelation: "documents"
             referencedColumns: ["id"]
           },
         ]
@@ -179,45 +221,21 @@ export type Database = {
       notification_settings: {
         Row: {
           email: boolean
-          id: number
           text: boolean
           timing: string
+          user_id: string
         }
         Insert: {
           email?: boolean
-          id?: number
           text?: boolean
           timing?: string
+          user_id?: string
         }
         Update: {
           email?: boolean
-          id?: number
           text?: boolean
           timing?: string
-        }
-        Relationships: []
-      }
-      templates: {
-        Row: {
-          created_at: string
-          id: string
-          name: string
-          role: string
-          type: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          name: string
-          role?: string
-          type: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          name?: string
-          role?: string
-          type?: string
+          user_id?: string
         }
         Relationships: []
       }

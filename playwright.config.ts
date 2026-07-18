@@ -15,15 +15,20 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: process.env.CI ? 'line' : 'list',
+  // Resets the DB and signs in the demo user, writing e2e/.auth/state.json.
+  globalSetup: './e2e/global-setup.ts',
   use: {
     baseURL: `http://localhost:${E2E_PORT}`,
     trace: 'on-first-retry',
+    // Every test starts authenticated as the seeded demo user.
+    storageState: 'e2e/.auth/state.json',
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
-    command: `npm run dev -- --port ${E2E_PORT} --strictPort`,
+    // --mode test loads .env.test, pinning the app to the local Supabase stack.
+    command: `npm run dev -- --port ${E2E_PORT} --strictPort --mode test`,
     url: `http://localhost:${E2E_PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,

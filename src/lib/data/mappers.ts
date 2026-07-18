@@ -1,14 +1,21 @@
 import type { Database } from '../database.types'
-import type { Contact, FollowUp, Job, Notif, Status, Template, Timing, Urgency } from '../types'
+import type { Contact, Document, FollowUp, Job, Notif, Status, Timing, Urgency } from '../types'
 
 type JobRow = Database['public']['Tables']['jobs']['Row']
 type ContactRow = Database['public']['Tables']['contacts']['Row']
-type TemplateRow = Database['public']['Tables']['templates']['Row']
+type DocumentRow = Database['public']['Tables']['documents']['Row']
 type FollowUpRow = Database['public']['Tables']['follow_ups']['Row']
 type SettingsRow = Database['public']['Tables']['notification_settings']['Row']
 
-export function rowToTemplate(r: TemplateRow): Template {
-  return { id: r.id, type: r.type as Template['type'], name: r.name, role: r.role }
+export function rowToDocument(r: DocumentRow): Document {
+  return {
+    id: r.id,
+    type: r.type as Document['type'],
+    name: r.name,
+    role: r.role,
+    filePath: r.file_path,
+    fileName: r.file_name,
+  }
 }
 
 export function rowToContact(r: ContactRow): Contact {
