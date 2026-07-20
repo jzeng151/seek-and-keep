@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateDocumentFile, extensionOf, MAX_BYTES } from '../../src/lib/logic/documents'
+import { validateDocumentFile, extensionOf, isPdfPath, MAX_BYTES } from '../../src/lib/logic/documents'
 
 function fileOf(name: string, type: string, size = 1024): File {
   const f = new File(['x'], name, { type })
@@ -14,6 +14,17 @@ describe('extensionOf', () => {
   })
   it('returns empty string when there is no extension', () => {
     expect(extensionOf('noext')).toBe('')
+  })
+})
+
+describe('isPdfPath', () => {
+  it('is true for a .pdf path', () => {
+    expect(isPdfPath('a1b2.pdf')).toBe(true)
+    expect(isPdfPath('a1b2.PDF')).toBe(true)
+  })
+  it('is false for docx and unknown', () => {
+    expect(isPdfPath('a1b2.docx')).toBe(false)
+    expect(isPdfPath('noext')).toBe(false)
   })
 })
 

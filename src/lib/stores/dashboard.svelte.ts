@@ -4,14 +4,14 @@ import { computeTheme } from '../logic/theme'
 import { buildTabs, computeStats } from '../logic/stats'
 import { decorateJob, filterJobs } from '../logic/jobs'
 import { decorateFollowUp, sortFollowUps } from '../logic/followups'
-import { validateDocumentFile } from '../logic/documents'
+import { validateDocumentFile, isPdfPath } from '../logic/documents'
 import { getNow } from '../logic/dates'
 import * as jobsApi from '../data/jobs'
 import * as documentsApi from '../data/documents'
 import * as followUpsApi from '../data/followUps'
 import * as settingsApi from '../data/settings'
 
-export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | null
+export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | 'viewer' | null
 
 /** Readable message from a thrown value. Supabase/PostgREST errors are plain
  * `{ message, ... }` objects (not Error instances), which stringify to "[object Object]". */
@@ -39,6 +39,10 @@ export class DashboardStore {
   modal = $state<{ type: ModalType; jobId: string | null }>({ type: null, jobId: null })
   loading = $state(true)
   error = $state<string | null>(null)
+
+  // In-app PDF viewer (signed URL + original filename for the title).
+  viewerUrl = $state<string | null>(null)
+  viewerName = $state('')
 
   draftJob = $state<jobsApi.JobDraft>({ company: '', role: '', salary: '', location: '', status: 'Applied', jd: '' })
   draftDoc = $state<documentsApi.DocumentDraft>({ name: '', type: 'resume', role: '' })
@@ -207,11 +211,21 @@ export class DashboardStore {
     return `${n} job${n === 1 ? '' : 's'}`
   }
 
-  /** Open an uploaded file in a new tab via a short-lived signed URL. */
-  async openDocument(filePath: string) {
+  /**
+   * View an uploaded file via a short-lived signed URL. PDFs open in the in-app
+   * viewer on desktop; DOCX (and anything on a narrow screen, where iframe PDF
+   * rendering is unreliable) opens in a new tab.
+   */
+  async openDocument(filePath: string, fileName = '') {
     try {
       const url = await documentsApi.signedUrl(filePath)
-      window.open(url, '_blank')
+      if (isPdfPath(filePath) && window.innerWidth >= 680) {
+        this.viewerUrl = url
+        this.viewerName = fileName
+        this.openModal('viewer')
+      } else {
+        window.open(url, '_blank')
+      }
     } catch (e) {
       this.error = errText(e)
     }

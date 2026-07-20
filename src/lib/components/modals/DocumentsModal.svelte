@@ -23,7 +23,7 @@
     onFile: (file: File | null) => void
     onAdd: () => void
     onRemove: (id: string) => void
-    onView: (filePath: string) => void
+    onView: (filePath: string, fileName: string) => void
     onClose: () => void
   }
   let { resumes, covers, draft, onName, onType, onRole, onFile, onAdd, onRemove, onView, onClose }: Props =
@@ -73,7 +73,7 @@
           <span style="flex:1"><span style="display:block;font-size:13.5px;font-weight:600;color:var(--ink)">{t.name}</span><span style="display:block;font-size:11.5px;color:var(--faint)">{t.role} · used by {t.uses}</span></span>
           {#if t.fileName && t.filePath}
             <span style={badge} title={t.fileName}>{t.fileName}</span>
-            <button onclick={() => onView(t.filePath!)} aria-label="View file for {t.name}" style={viewBtn}>View</button>
+            <button onclick={() => onView(t.filePath!, t.fileName!)} aria-label="View file for {t.name}" style={viewBtn}>View</button>
           {/if}
           <button onclick={() => onRemove(t.id)} aria-label="Delete résumé {t.name}" style="font-size:12px;color:var(--danger);font-weight:600;padding:6px 4px">Delete</button>
         </div>
@@ -87,7 +87,7 @@
           <span style="flex:1"><span style="display:block;font-size:13.5px;font-weight:600;color:var(--ink)">{t.name}</span><span style="display:block;font-size:11.5px;color:var(--faint)">{t.role} · used by {t.uses}</span></span>
           {#if t.fileName && t.filePath}
             <span style={badge} title={t.fileName}>{t.fileName}</span>
-            <button onclick={() => onView(t.filePath!)} aria-label="View file for {t.name}" style={viewBtn}>View</button>
+            <button onclick={() => onView(t.filePath!, t.fileName!)} aria-label="View file for {t.name}" style={viewBtn}>View</button>
           {/if}
           <button onclick={() => onRemove(t.id)} aria-label="Delete cover letter {t.name}" style="font-size:12px;color:var(--danger);font-weight:600;padding:6px 4px">Delete</button>
         </div>

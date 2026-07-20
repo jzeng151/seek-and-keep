@@ -40,7 +40,7 @@ describe('JdModal', () => {
     const h = setup()
     // figma uses résumé r3, which has file r3.pdf
     await fireEvent.click(screen.getByRole('button', { name: 'View résumé file' }))
-    expect(h.onView).toHaveBeenCalledWith('r3.pdf')
+    expect(h.onView).toHaveBeenCalledWith('r3.pdf', 'design-systems.pdf')
   })
 
   it('edits an empty JD from blank and saves the text', async () => {

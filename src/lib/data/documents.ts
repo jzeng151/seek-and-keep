@@ -63,9 +63,9 @@ export async function deleteDocument(id: string, filePath?: string | null): Prom
   if (error) throw error
 }
 
-/** Short-lived signed URL for viewing/downloading an uploaded file. */
-export async function signedUrl(path: string): Promise<string> {
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60)
+/** Short-lived signed URL for viewing/downloading an uploaded file (default 5 min). */
+export async function signedUrl(path: string, expiresIn = 300): Promise<string> {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, expiresIn)
   if (error) throw error
   return data.signedUrl
 }

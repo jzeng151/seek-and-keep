@@ -16,6 +16,11 @@ export function extensionOf(name: string): string {
   return dot >= 0 ? name.slice(dot + 1).toLowerCase() : ''
 }
 
+/** Whether a stored file path points at a PDF (the only type we render inline in an iframe). */
+export function isPdfPath(path: string): boolean {
+  return extensionOf(path) === 'pdf'
+}
+
 /**
  * Validate a picked file. Returns an error message to show the user, or null
  * when the file is acceptable. Accepts PDF/DOCX up to MAX_BYTES; the MIME check

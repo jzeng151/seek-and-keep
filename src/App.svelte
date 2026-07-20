@@ -13,6 +13,7 @@
   import JdModal from './lib/components/modals/JdModal.svelte'
   import AttachModal from './lib/components/modals/AttachModal.svelte'
   import DocumentsModal from './lib/components/modals/DocumentsModal.svelte'
+  import DocumentViewerModal from './lib/components/modals/DocumentViewerModal.svelte'
   import AddJobModal from './lib/components/modals/AddJobModal.svelte'
   import SettingsModal from './lib/components/modals/SettingsModal.svelte'
 
@@ -100,7 +101,7 @@
       job={d.decoratedModalJob}
       onClose={() => d.closeModal()}
       onAttach={() => d.openModal('attach', d.modal.jobId)}
-      onView={(path) => d.openDocument(path)}
+      onView={(path, name) => d.openDocument(path, name)}
       onSaveJd={(text) => d.modal.jobId && d.updateJd(d.modal.jobId, text)}
     />
   {/if}
@@ -130,9 +131,13 @@
       onFile={(file) => (d.draftDocFile = file)}
       onAdd={() => d.addDocument()}
       onRemove={(id) => d.removeDocument(id)}
-      onView={(path) => d.openDocument(path)}
+      onView={(path, name) => d.openDocument(path, name)}
       onClose={() => d.closeModal()}
     />
+  {/if}
+
+  {#if d.modal.type === 'viewer' && d.viewerUrl}
+    <DocumentViewerModal url={d.viewerUrl} name={d.viewerName} onClose={() => d.closeModal()} />
   {/if}
 
   {#if d.modal.type === 'addjob'}

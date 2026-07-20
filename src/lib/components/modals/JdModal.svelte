@@ -7,7 +7,7 @@
     job: DecoratedJob
     onClose: () => void
     onAttach: () => void
-    onView: (filePath: string) => void
+    onView: (filePath: string, fileName: string) => void
     onSaveJd: (text: string) => void
   }
   let { job, onClose, onAttach, onView, onSaveJd }: Props = $props()
@@ -77,12 +77,12 @@
     <span style="font-size:12.5px;color:var(--faint)">Docs:</span>
     <span style="font-size:12.5px;font-weight:600;color:var(--ink-2)">{job.resumeChipLabel}</span>
     {#if job.resumeFilePath}
-      <button onclick={() => onView(job.resumeFilePath!)} aria-label="View résumé file" style="font-size:12.5px;font-weight:700;color:var(--link)">View</button>
+      <button onclick={() => onView(job.resumeFilePath!, job.resumeFileName ?? '')} aria-label="View résumé file" style="font-size:12.5px;font-weight:700;color:var(--link)">View</button>
     {/if}
     <span aria-hidden="true" style="color:var(--border-2)">·</span>
     <span style="font-size:12.5px;font-weight:600;color:var(--ink-2)">{job.coverChipLabel}</span>
     {#if job.coverFilePath}
-      <button onclick={() => onView(job.coverFilePath!)} aria-label="View cover letter file" style="font-size:12.5px;font-weight:700;color:var(--link)">View</button>
+      <button onclick={() => onView(job.coverFilePath!, job.coverFileName ?? '')} aria-label="View cover letter file" style="font-size:12.5px;font-weight:700;color:var(--link)">View</button>
     {/if}
     <button onclick={onAttach} style="margin-left:auto;font-size:12.5px;font-weight:700;color:var(--link)">Attach documents ›</button>
   </div>

@@ -34,7 +34,7 @@ describe('DocumentsModal', () => {
     const h = setup()
     expect(screen.getByText('design-systems.pdf')).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('button', { name: 'View file for Design Systems Focus' }))
-    expect(h.onView).toHaveBeenCalledWith('r3.pdf')
+    expect(h.onView).toHaveBeenCalledWith('r3.pdf', 'design-systems.pdf')
   })
 
   it('removes a document', async () => {
