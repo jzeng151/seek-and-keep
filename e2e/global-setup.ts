@@ -17,7 +17,21 @@ export const STATE_PATH = 'e2e/.auth/state.json'
  * app restores the session on boot with no format guessing.
  */
 export default async function globalSetup() {
-  execSync('npx supabase db reset', { stdio: 'ignore' })
+  // `db reset` can transiently fail if the stack is mid-restart from a prior run;
+  // retry a few times and surface stderr on the final failure.
+  let resetErr = ''
+  let reset = false
+  for (let i = 0; i < 3; i++) {
+    try {
+      execSync('npx supabase db reset', { stdio: 'pipe' })
+      reset = true
+      break
+    } catch (e: any) {
+      resetErr = (e?.stderr?.toString() || e?.stdout?.toString() || e?.message || '').trim()
+      execSync('sleep 4')
+    }
+  }
+  if (!reset) throw new Error(`e2e global-setup db reset failed: ${resetErr}`)
   // `db reset` restarts the auth/rest/storage containers, but Kong (the API
   // gateway) keeps stale routing to them and returns 502 until it's bounced.
   try {

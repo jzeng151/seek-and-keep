@@ -13,7 +13,7 @@ function setup(props = {}) {
 describe('TopBar', () => {
   it('shows the document count and brand', () => {
     setup()
-    expect(screen.getByText('Track')).toBeInTheDocument()
+    expect(screen.getByText('Keep')).toBeInTheDocument()
     expect(screen.getByText('7')).toBeInTheDocument()
   })
 
@@ -33,9 +33,14 @@ describe('TopBar', () => {
     expect(h.onToggleDark).toHaveBeenCalledOnce()
   })
 
-  it('shows the signed-in user initial and signs out', async () => {
+  it('opens the account menu and signs out', async () => {
     const h = setup()
-    expect(screen.getByLabelText('Signed in as demo@local.test')).toHaveTextContent('D')
+    const acct = screen.getByRole('button', { name: 'Account menu' })
+    expect(acct).toHaveTextContent('D')
+    // Sign out lives in the menu, hidden until it opens.
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
+    await fireEvent.click(acct)
+    expect(screen.getByText('demo@local.test')).toBeInTheDocument()
     await fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(h.onSignOut).toHaveBeenCalledOnce()
   })

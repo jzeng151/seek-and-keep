@@ -16,7 +16,15 @@
     $props()
 
   const initial = $derived((userEmail.trim()[0] ?? '?').toUpperCase())
+
+  let menuOpen = $state(false)
+  function toggleMenu(e: MouseEvent) {
+    e.stopPropagation()
+    menuOpen = !menuOpen
+  }
 </script>
+
+<svelte:window onclick={() => (menuOpen = false)} onkeydown={(e) => e.key === 'Escape' && (menuOpen = false)} />
 
 <header
   style="position:sticky;top:0;z-index:20;background:var(--header-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)"
@@ -25,7 +33,7 @@
     <div
       style="display:flex;align-items:baseline;gap:2px;font-weight:700;font-size:19px;letter-spacing:-.6px;color:var(--ink)"
     >
-      Job<span style="color:var(--brand)">Track</span>
+      Seek and <span style="color:var(--brand)">Keep</span>
     </div>
 
     <div
@@ -64,17 +72,32 @@
       >
         <span aria-hidden="true">{dark ? '☀' : '🌙'}</span>
       </button>
-      <button
-        onclick={onSignOut}
-        style="height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--border-2);background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-2)"
-        >Sign out</button
-      >
-      <div
-        title={userEmail}
-        aria-label="Signed in as {userEmail}"
-        style="width:38px;height:38px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted)"
-      >
-        {initial}
+      <div style="position:relative">
+        <button
+          onclick={toggleMenu}
+          aria-haspopup="true"
+          aria-expanded={menuOpen}
+          aria-label="Account menu"
+          title={userEmail}
+          style="width:38px;height:38px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted);border:1px solid var(--border-2)"
+        >
+          {initial}
+        </button>
+        {#if menuOpen}
+          <div
+            style="position:absolute;right:0;top:46px;min-width:210px;background:var(--surface);border:1px solid var(--border);border-radius:11px;box-shadow:0 16px 40px rgba(0,0,0,.18);padding:6px;z-index:30"
+          >
+            <div style="padding:8px 10px 9px;border-bottom:1px solid var(--hairline);margin-bottom:5px">
+              <div style="font-size:11px;color:var(--faint)">Signed in as</div>
+              <div style="font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{userEmail}</div>
+            </div>
+            <button
+              onclick={() => { onSignOut(); menuOpen = false }}
+              style="width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:600;color:var(--ink-2);background:none"
+              >Sign out</button
+            >
+          </div>
+        {/if}
       </div>
     </div>
   </div>

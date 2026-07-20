@@ -1,4 +1,4 @@
-# JobTrack — Job Application Dashboard
+# Seek and Keep: Job Application Dashboard
 
 A single-page job-application tracker built with **Svelte 5 (runes) + Vite + TypeScript**, backed
 by a **local Supabase** (Postgres) database. It is a faithful implementation of the

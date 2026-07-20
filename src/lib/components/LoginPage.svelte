@@ -31,7 +31,7 @@
 <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:24px;{themeVars(theme)}">
   <div style="width:380px;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.18);padding:30px 28px">
     <div style="text-align:center;font-weight:700;font-size:22px;letter-spacing:-.6px;color:var(--ink)">
-      Job<span style="color:var(--brand)">Track</span>
+      Seek and <span style="color:var(--brand)">Keep</span>
     </div>
     <div style="text-align:center;font-size:13.5px;color:var(--faint);margin-top:4px;margin-bottom:22px">
       {mode === 'signin' ? 'Sign in to your dashboard' : 'Create your account'}

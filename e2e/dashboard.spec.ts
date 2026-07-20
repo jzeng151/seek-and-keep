@@ -15,7 +15,7 @@ async function gotoDashboard(page: Page) {
   await expect(page.getByText('Figma · Sr. Product Designer')).toBeVisible()
 }
 
-test.describe('JobTrack dashboard', () => {
+test.describe('Seek and Keep dashboard', () => {
   test('loads seeded stats, hero follow-up and application rows', async ({ page }) => {
     await gotoDashboard(page)
     await expect(statTile(page, 'Total applications')).toContainText('8')
@@ -25,6 +25,15 @@ test.describe('JobTrack dashboard', () => {
     // hero follow-up (the "today" one)
     await expect(page.getByText('NEXT UP · TODAY · 3:00 PM')).toBeVisible()
     await expect(page.getByText('Email Sarah Chen', { exact: true })).toBeVisible()
+  })
+
+  test('account menu reveals the email and sign out', async ({ page }) => {
+    await gotoDashboard(page)
+    // Sign out is hidden until the account menu is opened.
+    await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Account menu' }).click()
+    await expect(page.getByText('demo@local.test')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   })
 
   test('search narrows the application list', async ({ page }) => {
