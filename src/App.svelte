@@ -206,7 +206,7 @@
 <style>
   .workspace { min-height: 100vh; background: var(--bg); color: var(--ink); --content: 1344px; --space: clamp(18px, 4vw, 52px); }
   .loading { min-height: 45vh; display: grid; place-items: center; color: var(--muted); }
-  .intro-loading { min-height: 100dvh; color: #fff7e9; background: #061025; }
+  .intro-loading { min-height: 100dvh; color: #ede6d9; background: #142338; }
   main { max-width: var(--content); margin-inline: auto; padding: 36px var(--space) 80px; }
   .heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 24px; margin-bottom: 22px; }
   h1 { font: 530 46px/1 var(--serif); letter-spacing: -.05em; }

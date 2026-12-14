@@ -47,11 +47,11 @@ export function mountTour(root: HTMLElement, events: TourEvents, initial: number
     blocked = false
   let jump: { a: number; b: number; ms: number; duration: number } | null = null
   const palette = [
-    [6, 16, 37],
-    [13, 20, 40],
-    [16, 27, 48],
-    [24, 40, 68],
-    [255, 223, 188],
+    [20, 35, 56],
+    [24, 38, 58],
+    [28, 44, 66],
+    [34, 52, 74],
+    [240, 220, 196],
   ]
   const fog = [
     [24, 57, 87],
@@ -64,31 +64,34 @@ export function mountTour(root: HTMLElement, events: TourEvents, initial: number
   let stride = 300,
     displayed = 0,
     wanted = 0,
-    extra = 0,
+    compact = false,
     sunTime = 0,
     replaying = false
   const clamp = (p: number) => Math.max(0, Math.min(last, p))
-  const fromScroll = () => clamp((window.scrollY - extra) / stride)
+
   function shade(a: number[], b: number[], q: number, alpha = 1) {
     return `rgba(${a.map((v, i) => Math.round(lerp(v, b[i], q))).join(',')},${alpha})`
   }
-  function refreshLayout() {
-    const old = stride,
-      prior = extra,
-      at = wanted
+  function refreshLayout(resized = false) {
+    const old = stride, wasCompact = compact
     // Use the shorter touch dimension so rotation doesn't change the distance of one chapter.
     stride = coarse.matches
       ? Math.round(Math.max(172, Math.min(265, Math.min(screen.width, screen.height) * 0.58)))
       : 300
-    extra = Math.max(0, pin.offsetHeight - innerHeight)
-    root.classList.toggle('compact', extra > 1)
+    // Once a chapter overflows, keep native scrolling even on shorter chapters
+    // until the viewport changes. Never turn a scroll to read into navigation.
+    compact = (!resized && wasCompact) || pin.offsetHeight > innerHeight + 1
+    root.classList.toggle('compact', compact)
     track.style.setProperty('--stride', stride + 'px')
-    track.style.setProperty('--pin-top', -extra + 'px')
     measure()
-    if (!first && !blocked && (old !== stride || prior !== extra)) {
-      const position = at > 0 ? extra + at * stride : Math.min(scrollY, extra)
-      window.scrollTo({ top: position, behavior: 'instant' })
-      readScroll()
+    if (!first && (wasCompact !== compact || old !== stride)) {
+      if (compact && !wasCompact) {
+        wanted = jump?.b ?? scene
+        jump = null
+        redraw()
+        const focus = document.activeElement
+        if (focus instanceof HTMLElement && pin.contains(focus)) focus.scrollIntoView({ block: 'nearest' })
+      } else if (!compact) window.scrollTo({ top: wanted * stride, behavior: 'instant' })
     }
   }
   function resetSky() {
@@ -172,20 +175,20 @@ export function mountTour(root: HTMLElement, events: TourEvents, initial: number
   const dusk = [137, 111, 114]
   const typeColors = {
     ink: [
-      [255, 247, 233],
-      [22, 36, 59],
+      [237, 230, 217],
+      [36, 48, 70],
     ],
     secondary: [
-      [209, 220, 234],
-      [57, 51, 59],
+      [194, 205, 219],
+      [64, 59, 64],
     ],
     accent: [
-      [255, 192, 146],
-      [143, 52, 30],
+      [243, 181, 135],
+      [136, 57, 31],
     ],
     under: [
-      [190, 209, 234],
-      [77, 63, 69],
+      [184, 200, 218],
+      [83, 72, 75],
     ],
   }
   function compose(a: number, b: number, raw: number) {
@@ -315,11 +318,10 @@ export function mountTour(root: HTMLElement, events: TourEvents, initial: number
   function start() {
     if (!request && !frame.paused && !document.hidden && !blocked) request = requestAnimationFrame(tick)
   }
-  // No settling timer or CSS snap. Native scroll position is the only source of
-  // progress. Buttons navigate to exact stops; scrolling interrupts that navigation.
+  // No settling timer or CSS snap. While pinned, scrolling interrupts a jump.
   function readScroll() {
-    if (blocked) return
-    const target = fromScroll()
+    if (blocked || compact) return
+    const target = clamp(window.scrollY / stride)
     if (jump && Math.abs(target - jump.b) * stride < 0.5) return
     jump = null
     wanted = target
@@ -330,13 +332,19 @@ export function mountTour(root: HTMLElement, events: TourEvents, initial: number
     if (n < 0 || n > last || blocked) return
     const old = scene
     wanted = n
-    const y = n * stride + (n ? extra : 0)
-    if (Math.abs(scrollY - y) > 0.5) window.scrollTo({ top: y, behavior: 'instant' })
-    if (frame.paused || first) {
+    const y = n * stride
+    if (!compact && Math.abs(scrollY - y) > 0.5) window.scrollTo({ top: y, behavior: 'instant' })
+    if (frame.paused || first || (compact && !reset)) {
+      const navigate = compact && !first && n !== old
       jump = null
       if (reset && scene === n) titleFor(n)
       pose(n)
       drawFrame(0)
+      if (navigate) {
+        const title = find('#title')
+        title.focus({ preventScroll: true })
+        title.scrollIntoView({ block: 'start' })
+      }
       return
     }
     if (reset && scene === n) {
@@ -403,13 +411,13 @@ export function mountTour(root: HTMLElement, events: TourEvents, initial: number
         return
       const key = e.key,
         keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']
-      if (!keys.includes(key)) return
+      if (!keys.includes(key) || (compact && key !== 'ArrowLeft' && key !== 'ArrowRight')) return
       e.preventDefault()
       const base = jump ? jump.b : !art || (frame.paused && mq.matches) ? scene : wanted
       const back = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(key)
       const n = key === 'Home' ? 0 : key === 'End' ? last : back ? Math.ceil(base) - 1 : Math.floor(base) + 1
       selectChapter(n)
-      if (chapters.some((el) => el === e.target) && chapters[n]) chapters[n].focus({ preventScroll: true })
+      if (!compact && chapters.some((el) => el === e.target) && chapters[n]) chapters[n].focus({ preventScroll: true })
     },
     { signal },
   )
@@ -465,11 +473,12 @@ export function mountTour(root: HTMLElement, events: TourEvents, initial: number
     if (frame.paused && scene === 0) art?.toss(Math.max(0, flight))
   }, { once: true, signal })
   window.addEventListener('scroll', readScroll, { passive: true, signal })
-  window.addEventListener('resize', refreshLayout, { signal })
+  window.addEventListener('resize', () => refreshLayout(true), { signal })
   window.addEventListener('pageshow', readScroll, { signal })
   mq.addEventListener('change', (e) => setMotion(e.matches), { signal })
   document.addEventListener('visibilitychange', start, { signal })
-  const observer = new ResizeObserver(measure)
+  const observer = new ResizeObserver(() => refreshLayout())
+  observer.observe(pin)
   observer.observe(find('.artbox'))
   document.fonts.ready.then(() => {
     if (!signal.aborted) refreshLayout()

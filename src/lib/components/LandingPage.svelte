@@ -98,7 +98,7 @@
         <main aria-label="How Seek and Keep works">
           <div class="stage">
             <section class="copy" aria-labelledby="title">
-              <h1 id="title" aria-live="polite" aria-atomic="true"><span>{current.title[0]}</span> <span>{current.title[1]}</span></h1>
+              <h1 id="title" tabindex="-1" aria-live="polite" aria-atomic="true"><span>{current.title[0]}</span> <span>{current.title[1]}</span></h1>
               <p id="text">{current.text}</p>
               <div class="actions">
                 <button id="next" aria-haspopup={last ? 'dialog' : undefined}
