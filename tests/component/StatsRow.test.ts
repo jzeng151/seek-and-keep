@@ -9,7 +9,9 @@ describe('StatsRow', () => {
     render(StatsRow, { props: { stats: computeStats(jobs, 4) } })
     const total = screen.getByText('Total applications').closest('[role="listitem"]')!
     expect(total).toHaveTextContent('8')
-    const due = screen.getByText('Follow-ups due').closest('[role="listitem"]')!
+    expect(screen.getByText('Applications sent').closest('[role="listitem"]')).toHaveTextContent('7')
+    expect(screen.getByText('Saved for later').closest('[role="listitem"]')).toHaveTextContent('1')
+    const due = screen.getByText('Follow-ups scheduled').closest('[role="listitem"]')!
     expect(due).toHaveTextContent('4')
     expect(screen.getByText('Interviewing').closest('[role="listitem"]')!).toHaveTextContent('3')
     expect(screen.getByText('Rejected / ghosted').closest('[role="listitem"]')!).toHaveTextContent('1')

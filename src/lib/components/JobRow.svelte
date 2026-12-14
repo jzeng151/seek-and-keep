@@ -1,122 +1,118 @@
 <script lang="ts">
+  import ChevronDown from '@lucide/svelte/icons/chevron-down'
+  import ChevronRight from '@lucide/svelte/icons/chevron-right'
+  import FileText from '@lucide/svelte/icons/file-text'
+  import Mail from '@lucide/svelte/icons/mail'
+  import MessageSquare from '@lucide/svelte/icons/message-square'
+  import CalendarDays from '@lucide/svelte/icons/calendar-days'
+  import { STATUSES, type Status } from '../types'
   import type { DecoratedJob } from '../logic/jobs'
 
   interface Props {
     job: DecoratedJob
     onViewJD: () => void
+    onStatus: (status: Status) => void
     onAttach: () => void
     onToggleEmail: () => void
     onToggleText: () => void
   }
-  let { job, onViewJD, onAttach, onToggleEmail, onToggleText }: Props = $props()
+  let { job, onViewJD, onStatus, onAttach, onToggleEmail, onToggleText }: Props = $props()
 </script>
 
-<div class="row" role="listitem" style="background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:{job.rowPad}">
-  <!-- top line -->
-  <div style="display:flex;align-items:center;gap:14px">
-    <div
-      aria-hidden="true"
-      style="width:42px;height:42px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--muted);background:var(--chip);border:1px solid var(--border)"
-    >
-      {job.initials}
-    </div>
-    <div style="flex:1;min-width:0">
-      <div
-        style="font-size:15.5px;font-weight:700;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)"
-      >
-        {job.company} · {job.role}
-      </div>
-      <div style="font-size:12.5px;color:var(--faint);margin-top:2px">{job.metaLine}</div>
-    </div>
-    <span style="font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;{job.statusStyle}">{job.statusLabel}</span>
-    <button
-      class="hoverable"
-      onclick={onViewJD}
-      aria-label={job.jdAria}
-      style="height:36px;padding:0 13px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--ink-2);border:1px solid var(--border-2);background:var(--surface);white-space:nowrap"
-      >View JD</button
-    >
-  </div>
-
-  <!-- bottom line -->
-  <div
-    style="display:flex;align-items:center;gap:16px;margin-top:13px;padding-top:13px;border-top:1px solid var(--hairline);flex-wrap:wrap"
-  >
-    <!-- contacts -->
-    <div style="display:flex;align-items:center;gap:9px;min-width:0">
-      <div aria-hidden="true" style="display:flex">
-        {#each job.contactsAvatars as c, i (i)}
-          <span
-            style="width:26px;height:26px;border-radius:50%;background:{c.color};border:2px solid var(--surface);margin-left:-7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff"
-            >{c.initials}</span
-          >
+<div class="row" role="listitem">
+  <div class="main">
+    <button class="description" onclick={onViewJD}>
+      <span class="sr-only">View job description for </span>
+      <span class="monogram" aria-hidden="true">{job.initials}</span>
+      <span class="identity">
+        <strong>{job.company}{job.role === '—' ? '' : ` · ${job.role}`}</strong>
+        <span>{job.metaLine}</span>
+      </span>
+      <span class="open"><ChevronRight size={16} /></span>
+    </button>
+    <label class="stage" style={job.statusStyle}>
+      <select aria-label="Status for {job.company} {job.role}" value={job.status} onchange={(e) => onStatus(e.currentTarget.value as Status)}>
+        {#each STATUSES as status}
+          <option value={status}>{status}</option>
         {/each}
+      </select>
+      <ChevronDown size={14} />
+    </label>
+  </div>
+  <div class="tools">
+    <button onclick={onAttach} title={job.resumeChipLabel}>
+      <FileText size={15} /><span>{job.resumeChipLabel}</span>
+      <span class="sr-only"> for {job.company} {job.role}</span>
+    </button>
+    <button onclick={onAttach} title={job.coverChipLabel}>
+      <Mail size={15} /><span>{job.coverChipLabel}</span>
+      <span class="sr-only"> for {job.company} {job.role}</span>
+    </button>
+    <details>
+      <summary>More <ChevronDown size={14} /></summary>
+      <div class="details">
+        <div class="contacts">
+          {#if job.hasContacts}
+            {#each job.contactsAvatars as contact}
+              <span aria-hidden="true">{contact.initials}</span>
+            {/each}
+            <a href={job.mailto} aria-label={job.mailAria}>{job.contactsLabel}</a>
+          {:else}No contacts yet{/if}
+        </div>
+        <div class="reminders">
+          Preferences
+          <button aria-label={job.emailAria} title={job.emailAria} aria-pressed={job.notify.email} onclick={onToggleEmail}><Mail size={16} /></button>
+          <button aria-label={job.textAria} title={job.textAria} aria-pressed={job.notify.text} onclick={onToggleText}><MessageSquare size={16} /></button>
+        </div>
+        <div class="next"><CalendarDays size={15} /> {job.nextText}</div>
       </div>
-      <span style="font-size:12.5px;color:var(--muted);white-space:nowrap">{job.contactsLabel}</span>
-      {#if job.hasContacts}
-        <span style="display:flex;gap:5px">
-          <a
-            href={job.mailto}
-            aria-label={job.mailAria}
-            style="width:30px;height:30px;border-radius:7px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)"
-            ><span aria-hidden="true">✉</span></a
-          >
-          <a
-            href={job.smsto}
-            aria-label={job.smsAria}
-            style="width:30px;height:30px;border-radius:7px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)"
-            ><span aria-hidden="true">💬</span></a
-          >
-        </span>
-      {/if}
-    </div>
-
-    <!-- documents -->
-    <div style="display:flex;align-items:center;gap:7px;margin-left:2px;flex-wrap:wrap">
-      <button
-        onclick={onAttach}
-        aria-label={job.resumeAria}
-        style="display:flex;align-items:center;gap:6px;min-height:30px;padding:4px 10px;border-radius:7px;font-size:12px;font-weight:600;{job.resumeChipStyle}"
-        ><span aria-hidden="true" style="font-size:11px">📄</span>{job.resumeChipLabel}</button
-      >
-      <button
-        onclick={onAttach}
-        aria-label={job.coverAria}
-        style="display:flex;align-items:center;gap:6px;min-height:30px;padding:4px 10px;border-radius:7px;font-size:12px;font-weight:600;{job.coverChipStyle}"
-        ><span aria-hidden="true" style="font-size:11px">✎</span>{job.coverChipLabel}</button
-      >
-    </div>
-
-    <!-- next action + notify -->
-    <div style="margin-left:auto;display:flex;align-items:center;gap:14px">
-      <span style="font-size:12.5px;font-weight:600;white-space:nowrap;{job.nextStyle}">{job.nextText}</span>
-      <div style="display:flex;align-items:center;gap:5px;padding-left:12px;border-left:1px solid var(--hairline)">
-        <span aria-hidden="true" style="font-size:11px;color:var(--faint);margin-right:1px">Remind</span>
-        <button
-          onclick={onToggleEmail}
-          aria-label={job.emailAria}
-          aria-pressed={job.notify.email}
-          style="min-width:32px;height:28px;border-radius:7px;border:1px solid;font-size:12px;{job.emailBtnStyle}"
-          ><span aria-hidden="true">✉</span></button
-        >
-        <button
-          onclick={onToggleText}
-          aria-label={job.textAria}
-          aria-pressed={job.notify.text}
-          style="min-width:32px;height:28px;border-radius:7px;border:1px solid;font-size:12px;{job.textBtnStyle}"
-          ><span aria-hidden="true">💬</span></button
-        >
-      </div>
-    </div>
+    </details>
   </div>
 </div>
 
 <style>
-  .row:hover {
-    border-color: var(--border-2);
-    box-shadow: 0 2px 8px rgba(20, 20, 25, 0.06);
+  .row { padding: 19px 0 10px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  .main, .description, .tools, .tools button, summary, .details, .contacts, .reminders, .next { display: flex; align-items: center; }
+  .main { gap: 10px; }
+  .description { flex: 1; text-align: left; gap: 14px; }
+  .description:hover strong { color: var(--link); text-decoration: underline; text-underline-offset: .22em; }
+  .monogram, .contacts span { display: grid; place-items: center; background: var(--chip); color: var(--ink-2); flex: none; }
+  .monogram { height: 44px; width: 44px; font: 600 20px/1 var(--serif); letter-spacing: -.03em; padding-top: 3px; border-radius: 12px; }
+  .identity { text-wrap: pretty; font-size: 13px; color: var(--muted); }
+  strong { display: block; color: var(--ink); font-size: 16px; letter-spacing: -.02em; margin-bottom: 2px; font-weight: 680; }
+  .stage { position: relative; border-radius: 22px; flex: none; }
+  .stage :global(svg) { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); pointer-events: none; }
+  select { appearance: none; border: none; border-radius: inherit; font-weight: 650; font-size: 13px; background: transparent; padding: 0 29px 0 13px; height: 34px; field-sizing: content; }
+  option { background: var(--surface); color: var(--ink); }
+  .open { display: grid; place-items: center; width: 22px; height: 44px; color: var(--muted); }
+  .tools { margin-left: 58px; gap: 0 20px; flex-wrap: wrap; position: relative; padding-right: 64px; }
+  .tools button, summary, .details { gap: 6px; color: var(--muted); font-weight: 550; font-size: 13px; min-height: 38px; }
+  .tools > button { max-width: min(46%, 265px); }
+  .tools button span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+  .tools :global(svg) { flex: none; }
+  .tools button:hover, .open:hover, summary:hover { color: var(--link); text-decoration: underline; }
+  details { flex: 1 0 100%; }
+  summary { position: absolute; top: 0; right: 5px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary :global(svg) { transform: rotate(180deg); }
+  .details { flex-wrap: wrap; justify-content: space-between; padding: 8px 0; margin-right: -64px; border-top: 1px dashed var(--border); gap: 8px 16px; }
+  .contacts span { width: 30px; height: 30px; border-radius: 50%; margin-right: -5px; border: 1px solid var(--surface); font-size: 11px; }
+  .contacts a { margin-left: 12px; }
+  .reminders, .next { gap: 6px; }
+  .reminders button { width: 38px; justify-content: center; border: 1px solid var(--border); border-radius: 8px; }
+  .reminders button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+  @media (max-width: 680px) {
+    .main { align-items: start; }
+    .description { align-items: start; gap: 10px; }
+    .monogram { width: 36px; height: 36px; font-size: 16px; }
+    .open { display: none; }
+    select { height: 44px; font-size: 12px; }
+    .tools { margin-left: 0; gap: 0 12px; }
+    .tools button, summary { min-height: 44px; }
+    .tools > button { max-width: 100%; }
+    .tools { padding-right: 68px; }
+    .details { margin-right: -68px; }
+    .reminders button { width: 44px; }
   }
-  .hoverable:hover {
-    background: var(--surface-2);
-  }
+  @media (max-width: 420px) { .monogram { display: none; } }
 </style>

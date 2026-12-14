@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Status } from '../types'
   import type { DecoratedJob } from '../logic/jobs'
   import type { Tab } from '../logic/stats'
   import FilterTabs from './FilterTabs.svelte'
@@ -10,33 +11,40 @@
     filter: string
     noResults: boolean
     onSelectFilter: (value: string) => void
+    onStatus: (id: string, status: Status) => void
+    onReset?: () => void
     onViewJD: (id: string) => void
     onAttach: (id: string) => void
     onToggleEmail: (id: string) => void
     onToggleText: (id: string) => void
   }
-  let { jobs, tabs, filter, noResults, onSelectFilter, onViewJD, onAttach, onToggleEmail, onToggleText }: Props =
+  let { jobs, tabs, filter, noResults, onSelectFilter, onStatus, onReset, onViewJD, onAttach, onToggleEmail, onToggleText }: Props =
     $props()
 </script>
 
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:14px;flex-wrap:wrap">
-  <h2 style="margin:0;font-size:15px;font-weight:700;letter-spacing:-.2px;color:var(--ink)">Applications</h2>
+<section aria-labelledby="application-list">
+  <h2 id="application-list">Applications</h2>
   <FilterTabs {tabs} {filter} onSelect={onSelectFilter} />
-</div>
+  <div role="tabpanel" id="results" aria-label="{filter} applications">
+    {#if noResults}
+      <div class="empty" role="status">
+        <p>No applications match your search.</p>
+        <button class="btn" onclick={onReset}>Clear filters</button>
+      </div>
+    {:else}
+      <div role="list">
+        {#each jobs as job (job.id)}
+          <JobRow {job} onStatus={(status) => onStatus(job.id, status)}
+            onViewJD={() => onViewJD(job.id)} onAttach={() => onAttach(job.id)}
+            onToggleEmail={() => onToggleEmail(job.id)} onToggleText={() => onToggleText(job.id)} />
+        {/each}
+      </div>
+    {/if}
+  </div>
+</section>
 
-<div role="list" style="display:flex;flex-direction:column;gap:10px">
-  {#each jobs as job (job.id)}
-    <JobRow
-      {job}
-      onViewJD={() => onViewJD(job.id)}
-      onAttach={() => onAttach(job.id)}
-      onToggleEmail={() => onToggleEmail(job.id)}
-      onToggleText={() => onToggleText(job.id)}
-    />
-  {/each}
-  {#if noResults}
-    <div style="background:var(--surface);border:1px dashed var(--border-2);border-radius:13px;padding:34px;text-align:center;color:var(--muted);font-size:14px">
-      No applications match your search.
-    </div>
-  {/if}
-</div>
+<style>
+  section { min-width: 0; }
+  .empty { padding: 44px 16px; text-align: center; color: var(--muted); }
+  .empty p { margin-bottom: 14px; }
+</style>

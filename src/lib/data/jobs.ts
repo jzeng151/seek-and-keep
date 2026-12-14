@@ -62,3 +62,9 @@ export async function setJobJd(id: string, jd: string | null): Promise<void> {
   const { error } = await supabase.from('jobs').update({ jd }).eq('id', id)
   if (error) throw error
 }
+
+export async function setJobStatus(id: string, status: Status, updatedAt: string): Promise<void> {
+  const { error } = await supabase.from('jobs')
+    .update({ status, updated_at: updatedAt }).eq('id', id).select('id').single()
+  if (error) throw error
+}

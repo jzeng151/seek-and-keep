@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Tab } from '../logic/stats'
-  import { PRIMARY_BTN } from '../styles'
 
   interface Props {
     tabs: Tab[]
@@ -8,22 +7,39 @@
     onSelect: (value: string) => void
   }
   let { tabs, filter, onSelect }: Props = $props()
+  const visible = $derived(tabs.filter((tab) => tab.count || tab.value === filter || tab.value === 'all'))
 
-  const unselected = 'background:var(--surface);color:var(--ink-2);border:1px solid var(--border-2)'
+  function navigate(event: KeyboardEvent, index: number) {
+    const keys: Record<string, number> = {
+      ArrowLeft: (index + visible.length - 1) % visible.length,
+      ArrowRight: (index + 1) % visible.length,
+      Home: 0,
+      End: visible.length - 1,
+    }
+    const next = keys[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    const tablist = (event.currentTarget as HTMLElement).parentElement!
+    tablist.querySelectorAll('button')[next].focus()
+    onSelect(visible[next].value)
+  }
 </script>
 
-<div role="tablist" aria-label="Filter applications by status" style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
-  {#each tabs as tab (tab.value)}
-    <button
-      onclick={() => onSelect(tab.value)}
-      role="tab"
-      aria-selected={filter === tab.value}
-      style="display:flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:20px;font-size:12.5px;font-weight:600;{filter ===
-      tab.value
-        ? PRIMARY_BTN
-        : unselected}"
-    >
-      {tab.label} <span style="opacity:.7">{tab.count}</span>
+<div role="tablist" aria-label="Filter applications by status">
+  {#each visible as tab, index (tab.value)}
+    <button role="tab" aria-selected={filter === tab.value} tabindex={filter === tab.value ? 0 : -1}
+      aria-controls="results" onclick={() => onSelect(tab.value)} onkeydown={(e) => navigate(e, index)}>
+      {tab.label} <span>{tab.count}</span>
     </button>
   {/each}
 </div>
+
+<style>
+  div { display: flex; overflow-x: auto; scrollbar-width: thin; gap: 18px; border-bottom: 1px solid var(--border); }
+  button { display: flex; align-items: center; gap: 5px; min-height: 48px; flex: none; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
+  button:focus-visible { outline-offset: -3px; }
+  button:hover { color: var(--ink); }
+  span { padding: 1px 5px; border-radius: 5px; font-size: 11px; font-variant-numeric: tabular-nums; background: var(--chip); }
+  button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--rust); }
+  button[aria-selected=true] span { color: var(--accent-ink); background: var(--accent); }
+</style>

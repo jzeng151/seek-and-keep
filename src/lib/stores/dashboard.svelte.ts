@@ -1,4 +1,4 @@
-import type { AppConfig, Channel, Document, DocumentType, FollowUp, Job, Notif, Timing } from '../types'
+import type { AppConfig, Channel, Document, DocumentType, FollowUp, Job, Notif, Status, Timing } from '../types'
 import { DEFAULT_CONFIG } from '../types'
 import { computeTheme } from '../logic/theme'
 import { buildTabs, computeStats } from '../logic/stats'
@@ -178,6 +178,15 @@ export class DashboardStore {
   }
 
   // ---- jobs ---------------------------------------------------------------
+  setStatus(jobId: string, status: Status) {
+    const job = this.jobs.find((j) => j.id === jobId)
+    if (!job || job.status === status) return
+    const updatedAt = getNow().toISOString()
+    job.status = status
+    job.updatedAt = updatedAt
+    this.persist(() => jobsApi.setJobStatus(jobId, status, updatedAt))
+  }
+
   toggleNotify(jobId: string, channel: Channel) {
     const job = this.jobs.find((j) => j.id === jobId)
     if (!job) return
@@ -204,12 +213,13 @@ export class DashboardStore {
   async addJob() {
     if (!this.draftJob.company.trim()) return
     const draft = { ...this.draftJob }
-    this.persist(async () => {
-      const job = await jobsApi.createJob(draft)
+    const modal = this.modal
+    await this.save(() => jobsApi.createJob(draft), (job) => {
       this.jobs = [job, ...this.jobs]
-    }).then(() => {
+      this.filter = 'all'
+      this.query = ''
       this.draftJob = { company: '', role: '', salary: '', location: '', status: 'Applied', jd: '' }
-      this.closeModal()
+      if (modal === this.modal) this.closeModal()
     })
   }
 

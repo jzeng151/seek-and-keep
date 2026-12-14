@@ -10,7 +10,7 @@ const deps = { documents, theme: computeTheme('#1F53DE', false), config: { densi
 const decorated = [decorateJob(figma, deps), decorateJob(airtable, deps)]
 
 function setup(props = {}) {
-  const handlers = { onSelectFilter: vi.fn(), onViewJD: vi.fn(), onAttach: vi.fn(), onToggleEmail: vi.fn(), onToggleText: vi.fn() }
+  const handlers = { onStatus: vi.fn(), onSelectFilter: vi.fn(), onViewJD: vi.fn(), onAttach: vi.fn(), onToggleEmail: vi.fn(), onToggleText: vi.fn() }
   render(ApplicationsList, {
     props: { jobs: decorated, tabs: buildTabs(jobs), filter: 'all', noResults: false, ...handlers, ...props },
   })

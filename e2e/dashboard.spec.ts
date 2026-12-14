@@ -19,7 +19,7 @@ test.describe('Seek and Keep dashboard', () => {
   test('loads seeded stats, hero follow-up and application rows', async ({ page }) => {
     await gotoDashboard(page)
     await expect(statTile(page, 'Total applications')).toContainText('8')
-    await expect(statTile(page, 'Follow-ups due')).toContainText('4')
+    await expect(statTile(page, 'Follow-ups scheduled')).toContainText('4')
     await expect(statTile(page, 'Interviewing')).toContainText('3')
 
     // hero follow-up (the "today" one)
@@ -150,6 +150,17 @@ test.describe('Seek and Keep dashboard', () => {
     await expect(statTile(page, 'Total applications')).toContainText('9')
   })
 
+  test('a changed application stage survives reload and updates the filters', async ({ page }) => {
+    await gotoDashboard(page)
+    const status = page.getByRole('combobox', { name: 'Status for Airtable Sr. Product Designer' })
+    const saved = page.waitForResponse((res) => res.url().includes('/rest/v1/jobs?') && res.request().method() === 'PATCH')
+    await status.selectOption('Accepted')
+    expect((await saved).ok()).toBe(true)
+    await page.reload()
+    await page.getByRole('tab', { name: /Accepted/ }).click()
+    await expect(status).toHaveValue('Accepted')
+  })
+
   test('completing the hero follow-up promotes the next one', async ({ page }) => {
     await gotoDashboard(page)
     await expect(page.getByText('Email Sarah Chen', { exact: true })).toBeVisible()
@@ -157,6 +168,6 @@ test.describe('Seek and Keep dashboard', () => {
     await expect(page.getByText('Email Sarah Chen', { exact: true })).toHaveCount(0)
     // next due follow-up becomes the hero
     await expect(page.getByText('Text Maya Lin', { exact: true })).toBeVisible()
-    await expect(statTile(page, 'Follow-ups due')).toContainText('3')
+    await expect(statTile(page, 'Follow-ups scheduled')).toContainText('3')
   })
 })

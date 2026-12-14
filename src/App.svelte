@@ -92,6 +92,8 @@
       tabs={d.tabs}
       filter={d.filter}
       noResults={d.noResults}
+      onReset={() => { d.setQuery(''); d.setFilter('all') }}
+      onStatus={(id, status) => d.setStatus(id, status)}
       onSelectFilter={(v) => d.setFilter(v)}
       onViewJD={(id) => d.openModal('jd', id)}
       onAttach={(id) => d.openModal('attach', id)}
@@ -149,6 +151,7 @@
 
   {#if d.modal.type === 'addjob'}
     <AddJobModal
+      error={d.error} saving={d.saving}
       draft={d.draftJob}
       statuses={STATUSES}
       onField={(field, value) => ((d.draftJob[field] as string) = value)}
