@@ -1,17 +1,25 @@
-# Seek and Keep: Job Application Dashboard
+# Seek and Keep: Job Application Tracker
 
-A single-page job-application tracker built with **Svelte 5 (runes) + Vite + TypeScript**, backed
-by a **local Supabase** (Postgres) database. It is a faithful implementation of the
-`Job Dashboard.dc.html` Claude Design: a stats overview, an "upcoming follow-ups" queue with a
-hero next-up card, a filterable/searchable applications list, dark mode, and five modals
-(view/edit JD, attach documents, manage documents, add job, notification settings).
+A Svelte 5 + TypeScript app backed by Supabase. The signed-out home page is a five-scene
+tour of jobs, listings, files, follow-ups and progress. Scroll, swipe or use the chapter
+buttons and arrow keys. The tour honors reduced motion and has a pause control. The demo
+only keeps changes in memory; signing in never imports demo data. The illustrations in
+`public/art/tour` and fonts bundled by Vite need no outside image or font services.
+Without Supabase environment variables, `npm run dev` serves just the public tour and
+explains that accounts are unavailable when a visitor tries to sign in.
+
+The private dashboard includes search, filters, eight updatable stages and a follow-up queue.
+Jobs marked Saved are counted separately from applications sent. Schedule a follow-up in
+local time, add a contact and an editable conversation note, mark it done, or snooze it by one
+calendar day. An overdue item moves to tomorrow. **No email or SMS is sent.** The notification
+controls save preferences only. On phones, switch between Applications and Follow-ups.
 
 Documents (reusable résumés & cover letters) may optionally carry an uploaded file (PDF or
 DOCX, max 5 MB), stored in a private **Supabase Storage** bucket named `documents`;
-view/download opens the file via a short-lived signed URL. Job descriptions are editable
-inline in the JD modal and can be entered when adding a job.
+desktop PDFs open in an in-app viewer. DOCX and files on narrow screens open in a new tab.
+Access uses a short-lived signed URL. Open a job to edit its description or attach documents.
 
-**Auth:** the app is gated behind a login page (Google OAuth + email/password via Supabase
+**Auth:** the dashboard requires sign-in (Google OAuth + email/password via Supabase
 Auth). Data is **per-user isolated** — every table carries a `user_id` and RLS scopes all
 reads/writes to the signed-in user (`auth.uid()`), so no account can see another's data. The
 anon/publishable key alone can't read anything. Sign-up is open (no allowlist); each account
@@ -33,6 +41,7 @@ npm run db:reset              # apply migration + seed demo data
 npm run db:types              # (optional) regenerate src/lib/database.types.ts
 ```
 
+Only reset a disposable local database: `db:reset` replaces its contents.
 `npm run db:start` prints the API URL and anon key. This project shifts the default Supabase
 ports **+1000** (API `55321`, DB `55322`, Studio `55323`) in `supabase/config.toml` so it can run
 alongside another local Supabase project. `.env` is pre-filled with the standard local anon key.
@@ -43,8 +52,7 @@ alongside another local Supabase project. `.env` is pre-filled with the standard
 npm run dev                   # http://localhost:5173
 ```
 
-`VITE_APP_NOW` in `.env` pins "today" to `2026-07-08` so the seeded follow-ups reproduce the
-design's today/soon/later buckets. Remove it to use the real clock.
+For demo and test runs, `VITE_APP_NOW` pins "today" to `2026-07-08` so the seeded follow-ups fall into the intended time buckets. Set `VITE_APP_NOW=2026-07-08T12:00:00Z` in `.env.test` alongside the local Supabase URL and public key for Playwright. Omit the time override in normal use.
 
 ## Tests (full pyramid)
 
@@ -71,13 +79,14 @@ src/lib/
   data/        Supabase CRUD + row↔app mappers
   stores/      dashboard.svelte.ts — runes state, $derived display data, persisted actions
   components/  Presentational Svelte components (props + callbacks) + modals/
+  tour/        Scroll and canvas animation, scene copy and the isolated example tracker
 src/App.svelte Wires the store to the components
-supabase/      migration (schema + permissive RLS + `documents` storage bucket) and seed (ported demo data)
+supabase/      migrations (schema, per-user RLS, private storage) and local demo seed
 ```
 
-The design's React-flavoured `DCLogic` class was decomposed: computed values became pure
-`logic/*` functions (heavily unit-tested), stateful bits became the runes store, and every
-mutation persists to Supabase (optimistic local update, reload on failure).
+Stage changes and snoozes appear immediately. The dashboard saves repeated changes in
+order and restores the last confirmed value on failure without closing an open note.
+New jobs, follow-ups, and documents are added only after the insert succeeds.
 
 ## Notes
 

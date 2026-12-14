@@ -1,7 +1,10 @@
+import { STATUSES } from '../types'
 import type { Job, Status } from '../types'
 
 export interface Stats {
   total: number
+  sent: number
+  saved: number
   applied: number
   interviewing: number
   offers: number
@@ -17,10 +20,13 @@ export interface Tab {
 
 const count = (jobs: Job[], status: Status) => jobs.filter((j) => j.status === status).length
 
-/** The six stat tiles, ported from renderVals(). Interviewing/Offers/Closed combine statuses. */
+/** Only Saved jobs have not yet been sent. Moving between later stages never double-counts a job. */
 export function computeStats(jobs: Job[], followUpsCount: number): Stats {
+  const saved = count(jobs, 'Saved')
   return {
     total: jobs.length,
+    sent: jobs.length - saved,
+    saved,
     applied: count(jobs, 'Applied'),
     interviewing: count(jobs, 'Interview') + count(jobs, 'Phone screen'),
     offers: count(jobs, 'Offer') + count(jobs, 'Accepted'),
@@ -33,9 +39,6 @@ export function computeStats(jobs: Job[], followUpsCount: number): Stats {
 export function buildTabs(jobs: Job[]): Tab[] {
   return [
     { label: 'All', value: 'all', count: jobs.length },
-    { label: 'Applied', value: 'applied', count: count(jobs, 'Applied') },
-    { label: 'Phone screen', value: 'phone screen', count: count(jobs, 'Phone screen') },
-    { label: 'Interview', value: 'interview', count: count(jobs, 'Interview') },
-    { label: 'Offer', value: 'offer', count: count(jobs, 'Offer') },
+    ...STATUSES.map((label) => ({ label, value: label.toLowerCase(), count: count(jobs, label) })),
   ]
 }

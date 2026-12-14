@@ -41,6 +41,24 @@ describe('LoginPage', () => {
     expect(h.onSignUp).toHaveBeenCalledWith('a@b.com', 'password123')
   })
 
+  it('keeps registration tied to the submitted address while the request is pending', async () => {
+    let finish!: () => void
+    const onClose = vi.fn()
+    setup({ initialMode: 'signup', onSignUp: () => new Promise<void>(resolve => { finish = resolve }), onClose })
+    await fireEvent.input(screen.getByLabelText('Email'), { target: { value: 'visitor@example.test' } })
+    await fireEvent.input(screen.getByLabelText('Password'), { target: { value: 'local-test-only' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByLabelText('Email')).toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Password')).toHaveAttribute('readonly')
+    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled()
+    await fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(onClose).not.toHaveBeenCalled()
+    finish()
+    expect(await screen.findByRole('status')).toHaveTextContent('visitor@example.test')
+    await fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
   it('does not submit with empty fields', async () => {
     const h = setup()
     await fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))

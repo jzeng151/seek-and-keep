@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { PRIMARY_BTN } from '../styles'
+  import Moon from '@lucide/svelte/icons/moon'
+  import Sun from '@lucide/svelte/icons/sun'
+  import Search from '@lucide/svelte/icons/search'
+  import Folder from '@lucide/svelte/icons/folder'
+  import LogOut from '@lucide/svelte/icons/log-out'
+  import Plus from '@lucide/svelte/icons/plus'
+  import Brand from './Brand.svelte'
 
   interface Props {
     query: string
@@ -12,122 +18,97 @@
     onToggleDark: () => void
     onSignOut: () => void
   }
-  let { query, documentCount, dark, userEmail, onQuery, onOpenDocuments, onOpenAddJob, onToggleDark, onSignOut }: Props =
-    $props()
-
+  let { query, documentCount, dark, userEmail, onQuery, onOpenDocuments, onOpenAddJob, onToggleDark, onSignOut }: Props = $props()
   const initial = $derived((userEmail.trim()[0] ?? '?').toUpperCase())
-
   let menuOpen = $state(false)
-  function toggleMenu(e: MouseEvent) {
-    e.stopPropagation()
-    menuOpen = !menuOpen
+  let trigger: HTMLButtonElement
+
+  function onKey(e: KeyboardEvent) {
+    if (menuOpen && e.key === 'Escape') {
+      menuOpen = false
+      trigger.focus()
+    }
   }
 </script>
 
-<svelte:window onclick={() => (menuOpen = false)} onkeydown={(e) => e.key === 'Escape' && (menuOpen = false)} />
+<svelte:window onclick={() => (menuOpen = false)} onkeydown={onKey} />
 
-<header
-  style="position:sticky;top:0;z-index:20;background:var(--header-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)"
->
+<header>
   <div class="inner">
-    <div
-      style="display:flex;align-items:baseline;gap:2px;font-weight:700;font-size:19px;letter-spacing:-.6px;color:var(--ink)"
-    >
-      Seek and <span style="color:var(--brand)">Keep</span>
+    <Brand />
+    <div class="search" role="search">
+      <Search size={18} />
+      <input value={query} oninput={(e) => onQuery(e.currentTarget.value)} type="search"
+        aria-label="Search applications by company, role, or location" placeholder="Search" />
     </div>
-
-    <div
-      class="search"
-      role="search"
-      style="display:flex;align-items:center;gap:9px;height:40px;padding:0 14px;background:var(--surface);border:1px solid var(--border);border-radius:9px"
-    >
-      <span aria-hidden="true" style="color:var(--faint);font-size:14px">⌕</span>
-      <input
-        value={query}
-        oninput={(e) => onQuery(e.currentTarget.value)}
-        type="search"
-        aria-label="Search applications by company, role, or location"
-        placeholder="Search company, role, location…"
-        style="border:none;outline:none;background:none;width:100%;font-size:14px;color:var(--ink)"
-      />
-    </div>
-
-    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
-      <button
-        onclick={onOpenDocuments}
-        style="display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border:1px solid var(--border-2);border-radius:9px;background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-2)"
-      >
-        <span aria-hidden="true" style="font-size:14px">📄</span> Documents
-        <span style="color:var(--faint);font-weight:500">{documentCount}</span>
-      </button>
-      <button
-        onclick={onOpenAddJob}
-        style="height:40px;padding:0 16px;border-radius:9px;font-size:13px;font-weight:700;{PRIMARY_BTN}"
-        >+ Add job</button
-      >
-      <button
-        onclick={onToggleDark}
-        aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-        style="width:40px;height:40px;border-radius:9px;border:1px solid var(--border-2);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink-2)"
-      >
-        <span aria-hidden="true">{dark ? '☀' : '🌙'}</span>
-      </button>
-      <div style="position:relative">
-        <button
-          onclick={toggleMenu}
-          aria-haspopup="true"
-          aria-expanded={menuOpen}
-          aria-label="Account menu"
-          title={userEmail}
-          style="width:38px;height:38px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted);border:1px solid var(--border-2)"
-        >
-          {initial}
-        </button>
-        {#if menuOpen}
-          <div
-            style="position:absolute;right:0;top:46px;min-width:210px;background:var(--surface);border:1px solid var(--border);border-radius:11px;box-shadow:0 16px 40px rgba(0,0,0,.18);padding:6px;z-index:30"
-          >
-            <div style="padding:8px 10px 9px;border-bottom:1px solid var(--hairline);margin-bottom:5px">
-              <div style="font-size:11px;color:var(--faint)">Signed in as</div>
-              <div style="font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{userEmail}</div>
-            </div>
-            <button
-              onclick={() => { onSignOut(); menuOpen = false }}
-              style="width:100%;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:600;color:var(--ink-2);background:none"
-              >Sign out</button
-            >
-          </div>
-        {/if}
-      </div>
+    <button class="btn docs" onclick={onOpenDocuments} title="Documents">
+      <Folder size={18} /><span>Documents</span> <small>{documentCount}</small>
+    </button>
+    <button class="btn primary" aria-label="+ Add job" onclick={onOpenAddJob}><Plus size={18} /> Add job</button>
+    <button class="icon-btn theme" onclick={onToggleDark} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
+      {#if dark}<Sun size={19} />{:else}<Moon size={19} />{/if}
+    </button>
+    <div class="account">
+      <button class="avatar" bind:this={trigger} aria-expanded={menuOpen} aria-label="Account menu" title={userEmail}
+        onclick={(e) => { e.stopPropagation(); menuOpen = !menuOpen }}>{initial}</button>
+      {#if menuOpen}
+        <div class="menu">
+          Signed in as
+          <strong>{userEmail}</strong>
+          <button onclick={onSignOut}><LogOut size={16} /> Sign out</button>
+        </div>
+      {/if}
     </div>
   </div>
 </header>
 
 <style>
-  .inner {
-    max-width: 1200px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 14px 28px;
+  header {
+    background: var(--header-bg);
+    border-bottom: 1px solid #ffffff14;
+    --ink: #fff7e9;
+    --muted: #d1dcea;
+    --faint: #b7c7df;
+    --chip: #2a3d5b;
+    --surface: #182c48;
+    --accent: #ffc092;
+    --accent-ink: #0d1e35;
+    --border: #52657f;
+    --hairline: #425470;
+    --danger: #ffb098;
+    --focus: #73dced;
+    color: var(--ink);
   }
-  .search {
-    flex: 1 1 200px;
-    max-width: 400px;
-    order: 0;
+  .primary:hover { background: #ffcfaa; }
+  .docs { background: transparent; }
+  .docs:hover { background: var(--chip); }
+  input { color-scheme: dark; }
+  .inner { display: flex; align-items: center; gap: 12px; max-width: var(--content); padding: 16px var(--space); margin-inline: auto; --logo-size: 24px; }
+  .search { display: flex; flex: 1; min-width: 0; gap: 10px; align-items: center; color: var(--muted); max-width: 390px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); margin: 0 auto 0 3%; padding: 0 13px; }
+  .search:focus-within { outline: 2px solid var(--focus); }
+  input { flex: 1; border: none; color: var(--ink); background: none; font-size: 14px; height: 44px; outline: none; }
+  .btn { white-space: nowrap; flex: none; }
+  small { font-size: 12px; color: var(--muted); }
+  .account { position: relative; }
+  .avatar { background: var(--chip); font-weight: 700; border-radius: 50%; width: 44px; height: 44px; }
+  .menu { position: absolute; top: 54px; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 22px #0e241b17; padding: 18px 18px 6px; width: min(260px, 86vw); overflow-wrap: anywhere; color: var(--muted); font-size: 13px; z-index: 2; }
+  strong { display: block; color: var(--ink); margin-bottom: 12px; }
+  .menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; border-top: 1px solid var(--border); font-weight: 650; color: var(--danger); }
+  @media (max-width: 960px) {
+    .inner { flex-wrap: wrap; gap: 10px; --logo-size: 22px; }
+    .docs { margin-left: auto; }
+    .search { order: 2; flex: 1 1 100%; margin: 0; max-width: none; }
+    input { font-size: 16px; }
   }
-  @media (max-width: 679px) {
-    .inner {
-      padding: 11px 16px;
-    }
-  }
-  @media (max-width: 619px) {
-    .search {
-      flex: 1 1 100%;
-      max-width: none;
-      order: 9;
-    }
+  @media (max-width: 650px) {
+    .inner { display: grid; grid-template-columns: minmax(0, 1fr) 44px auto; gap: 9px 6px; padding-block: 10px; --logo-size: 20px; }
+    .btn { padding-inline: 12px; gap: 5px; }
+    .docs { width: 44px; order: 3; }
+    .search { padding: 0 10px; }
+    .search :global(svg) { flex: none; }
+    .theme { grid-column: 2; transform: translateX(36px); }
+    .account { justify-self: end; }
+    .primary { order: 4; padding: 0 9px; }
+    .docs span, .docs small { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   }
 </style>

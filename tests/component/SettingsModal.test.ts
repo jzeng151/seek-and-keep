@@ -16,6 +16,11 @@ function setup(props = {}) {
 }
 
 describe('SettingsModal', () => {
+  it('announces failed changes inside the dialog', () => {
+    setup({ error: 'Settings could not be saved' })
+    expect(screen.getByRole('alert')).toHaveTextContent('Settings could not be saved')
+  })
+
   it('reflects the default channel toggles via aria-pressed', () => {
     setup()
     expect(screen.getByRole('button', { name: 'Email' })).toHaveAttribute('aria-pressed', 'true')

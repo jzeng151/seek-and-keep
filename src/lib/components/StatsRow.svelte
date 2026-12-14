@@ -1,63 +1,45 @@
 <script lang="ts">
   import type { Stats } from '../logic/stats'
-
-  interface Props {
-    stats: Stats
-  }
-  let { stats }: Props = $props()
-
-  const tileStyle =
-    'background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px 17px'
-  const numStyle = 'font-size:29px;font-weight:700;line-height:1;letter-spacing:-1px'
-  const labelStyle = 'margin-top:6px;font-size:12.5px;color:var(--faint)'
+  let { stats }: { stats: Stats } = $props()
+  const entries = $derived([
+    ['Applications sent', stats.sent], ['Saved for later', stats.saved],
+    ['Interviewing', stats.interviewing], ['Offers', stats.offers],
+    ['Follow-ups scheduled', stats.due], ['Rejected / ghosted', stats.closed],
+    ['Applied', stats.applied], ['Total applications', stats.total],
+  ])
 </script>
 
-<h2 class="sr-only">Application summary</h2>
-<div class="grid" role="list">
-  <div role="listitem" style={tileStyle}>
-    <div style="{numStyle};color:var(--ink)">{stats.total}</div>
-    <div style={labelStyle}>Total applications</div>
-  </div>
-  <div role="listitem" style={tileStyle}>
-    <div style="{numStyle};color:var(--c-amber)">{stats.applied}</div>
-    <div style={labelStyle}>Applied</div>
-  </div>
-  <div role="listitem" style={tileStyle}>
-    <div style="{numStyle};color:var(--c-violet)">{stats.interviewing}</div>
-    <div style={labelStyle}>Interviewing</div>
-  </div>
-  <div role="listitem" style={tileStyle}>
-    <div style="{numStyle};color:var(--c-green)">{stats.offers}</div>
-    <div style={labelStyle}>Offers</div>
-  </div>
-  <div
-    role="listitem"
-    style="background:var(--surface);border-radius:12px;padding:15px 17px;border:1.5px solid var(--accent)"
-  >
-    <div style="{numStyle};color:var(--accent)">{stats.due}</div>
-    <div style="margin-top:6px;font-size:12.5px;color:var(--accent)">Follow-ups due</div>
-  </div>
-  <div role="listitem" style={tileStyle}>
-    <div style="{numStyle};color:var(--c-red)">{stats.closed}</div>
-    <div style={labelStyle}>Rejected / ghosted</div>
-  </div>
+<div class="grid" role="list" aria-label="Application summary">
+  {#each entries as [label, value]}
+    <div role="listitem"><strong>{value}</strong><span>{label}</span></div>
+  {/each}
 </div>
 
 <style>
   .grid {
     display: grid;
-    gap: 12px;
-    margin-bottom: 26px;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    padding: 22px 4px;
+    gap: 18px 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    margin-bottom: 34px;
   }
-  @media (max-width: 999px) {
-    .grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+  .grid > div { padding: 0 9px 0 clamp(12px, 1.45vw, 25px); border-left: 1px solid var(--hairline); }
+  .grid > div:first-child { border: none; }
+  strong { display: block; font: 560 33px/1 var(--serif); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .grid > div:first-child strong { color: var(--rust); }
+  span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  @media (max-width: 1250px) {
+    .grid { grid-template-columns: repeat(4, 1fr); padding: 18px 0; margin-bottom: 24px; }
+    .grid > div:nth-child(5) { border: none; }
+    .grid > div { padding-left: 20px; }
   }
   @media (max-width: 759px) {
-    .grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 16px; margin-bottom: 16px; }
+    .grid > div { display: flex; gap: 8px; align-items: center; padding: 0; border: none; }
+    strong { font-size: 23px; padding-top: 3px; }
+    span { font-size: 12px; margin: 0; }
   }
 </style>

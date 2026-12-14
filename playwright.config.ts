@@ -18,6 +18,7 @@ export default defineConfig({
   // Resets the DB and signs in the demo user, writing e2e/.auth/state.json.
   globalSetup: './e2e/global-setup.ts',
   use: {
+    timezoneId: 'UTC',
     baseURL: `http://localhost:${E2E_PORT}`,
     trace: 'on-first-retry',
     // Every test starts authenticated as the seeded demo user.

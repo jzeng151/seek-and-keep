@@ -85,9 +85,7 @@ describe('jdFor', () => {
   it('returns the stored JD when present', () => {
     expect(jdFor({ ...figma, jd: 'custom jd' })).toBe('custom jd')
   })
-  it('falls back to a generated JD mentioning company, role, salary, location', () => {
-    const jd = jdFor(figma)
-    expect(jd).toContain('Figma is hiring a Sr. Product Designer')
-    expect(jd).toContain('$170–200k · Hybrid · SF')
+  it('never invents job requirements when the description is empty', () => {
+    expect(jdFor(figma)).toBe('No job description saved yet.')
   })
 })

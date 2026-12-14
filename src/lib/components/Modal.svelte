@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte'
+  import { onMount, type Snippet } from 'svelte'
 
   interface Props {
     label: string
@@ -8,42 +8,48 @@
     children: Snippet
   }
   let { label, width, onClose, children }: Props = $props()
+  let dialog: HTMLDialogElement
 
-  function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') onClose()
-  }
+  onMount(() => {
+    const opener = document.activeElement
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+    }
+  })
 </script>
 
-<svelte:window on:keydown={onKey} />
-
-<!-- Backdrop click dismisses; Esc is handled on window above. -->
-<!-- svelte-ignore a11y_no_static_element_interactions a11y_click_events_have_key_events -->
-<div
-  class="backdrop"
-  role="presentation"
-  onclick={onClose}
-  style="position:fixed;inset:0;z-index:100;background:rgba(10,10,12,.5);display:flex;align-items:center;justify-content:center"
->
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div
-    role="dialog"
-    aria-modal="true"
-    aria-label={label}
-    tabindex="-1"
-    onclick={(e) => e.stopPropagation()}
-    style="background:var(--surface);width:{width}px;max-width:100%;max-height:90vh;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.4)"
-  >
-    {@render children()}
-  </div>
-</div>
+<dialog bind:this={dialog} aria-label={label} style:width="{width}px" closedby="any" oncancel={(e) => { e.preventDefault(); onClose() }}>
+  {@render children()}
+</dialog>
 
 <style>
-  .backdrop {
-    padding: 32px;
+  dialog {
+    --pad: clamp(18px, 4vw, 26px);
+    border: none;
+    border-radius: 20px;
+    padding: 0;
+    background: var(--surface);
+    color: var(--ink);
+    max-width: calc(100% - 28px);
+    max-height: 92dvh;
+    overflow-wrap: anywhere;
+    box-shadow: 0 28px 80px #071d2840;
+    animation: arrive .24s var(--ease);
   }
-  @media (max-width: 679px) {
-    .backdrop {
-      padding: 14px;
-    }
+  dialog::backdrop { background: #03091dbf; backdrop-filter: blur(6px); }
+  dialog :global(.dialog-body) { display: grid; gap: 18px; padding: 22px var(--pad); }
+  dialog :global(.dialog-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-2);
+    padding: 16px var(--pad);
+    border-top: 1px solid var(--hairline);
   }
+  dialog :global(.subheading) { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(12px); } }
 </style>

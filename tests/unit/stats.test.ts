@@ -7,6 +7,8 @@ describe('computeStats', () => {
     // jobs fixture: Offer, Saved, Interview, Interview, Applied, Phone screen, Applied, Ghosted
     const s = computeStats(jobs, 4)
     expect(s.total).toBe(8)
+    expect(s.sent).toBe(7)
+    expect(s.saved).toBe(1)
     expect(s.applied).toBe(2)
     expect(s.interviewing).toBe(3) // 2 Interview + 1 Phone screen
     expect(s.offers).toBe(1) // 1 Offer + 0 Accepted
@@ -18,7 +20,9 @@ describe('computeStats', () => {
 describe('buildTabs', () => {
   it('builds tabs with per-status counts (Offer tile excludes Accepted)', () => {
     const tabs = buildTabs(jobs)
-    expect(tabs.map((t) => t.value)).toEqual(['all', 'applied', 'phone screen', 'interview', 'offer'])
+    expect(tabs.map((t) => t.value)).toEqual([
+      'all', 'saved', 'applied', 'phone screen', 'interview', 'offer', 'accepted', 'rejected', 'ghosted',
+    ])
     const byValue = Object.fromEntries(tabs.map((t) => [t.value, t.count]))
     expect(byValue.all).toBe(8)
     expect(byValue.applied).toBe(2)

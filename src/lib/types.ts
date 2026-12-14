@@ -76,7 +76,7 @@ export interface AppConfig {
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
-  accent: '#1F53DE',
+  accent: '#142641',
   density: 'comfortable',
   showSalary: true,
 }

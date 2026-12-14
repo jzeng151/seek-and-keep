@@ -2,8 +2,12 @@
   import type { Document, DocumentType } from '../../types'
   import Modal from '../Modal.svelte'
 
+  import DialogHeader from '../DialogHeader.svelte'
+  import Check from '@lucide/svelte/icons/check'
+
   interface Props {
     company: string
+    error?: string | null
     role: string
     resumes: Document[]
     covers: Document[]
@@ -13,57 +17,45 @@
     onOpenDocuments: () => void
     onClose: () => void
   }
-  let { company, role, resumes, covers, resumeId, coverId, onPick, onOpenDocuments, onClose }: Props =
+  let { company, role, error, resumes, covers, resumeId, coverId, onPick, onOpenDocuments, onClose }: Props =
     $props()
 
-  const selectedRow = 'border-color:var(--accent);background:var(--surface-2)'
-  const row = 'border-color:var(--border);background:var(--surface)'
-  const selectedDot = 'border-color:var(--accent);color:var(--accent);font-size:9px'
-  const dot = 'border-color:var(--border-2);color:transparent;font-size:9px'
 </script>
 
-<Modal label="Attach documents" width={520} {onClose}>
-  <div style="padding:20px 24px;border-bottom:1px solid var(--hairline);display:flex;align-items:center">
-    <div>
-      <div style="font-size:16px;font-weight:700;color:var(--ink)">Attach documents</div>
-      <div style="font-size:12.5px;color:var(--faint);margin-top:1px">{company} · {role}</div>
-    </div>
-    <button onclick={onClose} aria-label="Close" style="margin-left:auto;font-size:20px;color:var(--muted);line-height:1;width:32px;height:32px"><span aria-hidden="true">✕</span></button>
+<Modal label="Attach documents" width={510} {onClose}>
+  <DialogHeader title="Attach documents" subtitle="{company} · {role}" {onClose} />
+  <div class="dialog-body">
+    {#if error}<div role="alert" class="alert">{error}</div>{/if}
+    {#each [resumes, covers] as rows, i}
+      {@const kind = i ? 'cover' : 'resume'}
+      {@const selection = i ? coverId : resumeId}
+      <section>
+        <h3 class="subheading">{i ? 'Cover letter' : 'Résumé'}</h3>
+        {#each rows as doc (doc.id)}
+          <button class="option" aria-pressed={doc.id === selection} onclick={() => onPick(kind, doc.id)}>
+            <span>{doc.name} <small>{doc.role}</small></span>
+            {#if doc.id === selection}<Check size={18} />{/if}
+          </button>
+        {:else}
+          <p>Add a {i ? 'cover letter' : 'résumé'} in Documents to use it here.</p>
+        {/each}
+        {#if selection}
+          <button class="remove" onclick={() => onPick(kind, null)}>Remove {i ? 'cover letter' : 'résumé'}</button>
+        {/if}
+      </section>
+    {/each}
   </div>
-  <div style="padding:18px 24px;overflow:auto">
-    <div style="font-size:12px;font-weight:700;letter-spacing:.5px;color:var(--muted);margin-bottom:9px">RÉSUMÉ</div>
-    <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:18px">
-      {#each resumes as t (t.id)}
-        {@const sel = resumeId === t.id}
-        <button
-          onclick={() => onPick('resume', t.id)}
-          aria-pressed={sel}
-          style="display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:9px;text-align:left;border:1px solid;{sel ? selectedRow : row}"
-        >
-          <span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;border:1.5px solid;flex:none;display:flex;align-items:center;justify-content:center;{sel ? selectedDot : dot}">{sel ? '●' : ''}</span>
-          <span style="flex:1"><span style="display:block;font-size:13.5px;font-weight:600;color:var(--ink)">{t.name}</span><span style="display:block;font-size:11.5px;color:var(--faint)">{t.role}</span></span>
-        </button>
-      {/each}
-      <button onclick={() => onPick('resume', null)} style="font-size:12px;color:var(--muted);text-align:left;padding:6px 2px">Remove résumé</button>
-    </div>
-    <div style="font-size:12px;font-weight:700;letter-spacing:.5px;color:var(--muted);margin-bottom:9px">COVER LETTER</div>
-    <div style="display:flex;flex-direction:column;gap:7px">
-      {#each covers as t (t.id)}
-        {@const sel = coverId === t.id}
-        <button
-          onclick={() => onPick('cover', t.id)}
-          aria-pressed={sel}
-          style="display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:9px;text-align:left;border:1px solid;{sel ? selectedRow : row}"
-        >
-          <span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;border:1.5px solid;flex:none;display:flex;align-items:center;justify-content:center;{sel ? selectedDot : dot}">{sel ? '●' : ''}</span>
-          <span style="flex:1"><span style="display:block;font-size:13.5px;font-weight:600;color:var(--ink)">{t.name}</span><span style="display:block;font-size:11.5px;color:var(--faint)">{t.role}</span></span>
-        </button>
-      {/each}
-      <button onclick={() => onPick('cover', null)} style="font-size:12px;color:var(--muted);text-align:left;padding:6px 2px">Remove cover letter</button>
-    </div>
-  </div>
-  <div style="padding:14px 24px;border-top:1px solid var(--hairline);display:flex;align-items:center;background:var(--surface-2)">
-    <button onclick={onOpenDocuments} style="font-size:12.5px;font-weight:600;color:var(--link)">+ Manage documents</button>
-    <button onclick={onClose} style="margin-left:auto;height:40px;padding:0 18px;border-radius:9px;font-size:13px;font-weight:700;background:var(--accent);color:var(--accent-ink)">Done</button>
+  <div class="dialog-actions">
+    <button class="btn" onclick={onOpenDocuments}>Manage documents</button>
+    <button class="btn primary" onclick={onClose}>Done</button>
   </div>
 </Modal>
+
+<style>
+  .option { display: flex; justify-content: space-between; align-items: center; text-align: left; width: 100%; margin: 6px 0; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); font-size: 14px; font-weight: 650; }
+  .option:hover { background: var(--surface-2); }
+  .option[aria-pressed=true] { border-color: var(--link); color: var(--link); background: var(--chip); }
+  .remove { min-height: 44px; }
+  .remove, p, small { display: block; font-size: 13px; font-weight: 450; color: var(--muted); }
+  .dialog-actions { justify-content: space-between; }
+</style>

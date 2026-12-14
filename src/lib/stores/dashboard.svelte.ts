@@ -1,17 +1,19 @@
-import type { AppConfig, Channel, Document, DocumentType, FollowUp, Job, Notif, Timing } from '../types'
+import type { AppConfig, Channel, Document, DocumentType, FollowUp, Job, Notif, Status, Timing } from '../types'
 import { DEFAULT_CONFIG } from '../types'
 import { computeTheme } from '../logic/theme'
 import { buildTabs, computeStats } from '../logic/stats'
 import { decorateJob, filterJobs } from '../logic/jobs'
 import { decorateFollowUp, sortFollowUps } from '../logic/followups'
 import { validateDocumentFile, isPdfPath } from '../logic/documents'
-import { getNow } from '../logic/dates'
+import { getNow, snoozedUntil } from '../logic/dates'
 import * as jobsApi from '../data/jobs'
 import * as documentsApi from '../data/documents'
 import * as followUpsApi from '../data/followUps'
 import * as settingsApi from '../data/settings'
 
-export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | 'viewer' | null
+export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | 'followup' | null
+
+type RowEdit = { apply: () => void; write: () => Promise<void> }
 
 /** Readable message from a thrown value. Supabase/PostgREST errors are plain
  * `{ message, ... }` objects (not Error instances), which stringify to "[object Object]". */
@@ -23,8 +25,7 @@ function errText(e: unknown): string {
 
 /**
  * Single source of truth for the dashboard. Holds server-synced collections plus
- * UI state, exposes derived display data, and persists every mutation to Supabase
- * (optimistic local update, reload on failure).
+ * UI state, exposes derived display data, and persists mutations to Supabase.
  */
 export class DashboardStore {
   jobs = $state<Job[]>([])
@@ -48,16 +49,21 @@ export class DashboardStore {
   draftDoc = $state<documentsApi.DocumentDraft>({ name: '', type: 'resume', role: '' })
   draftDocFile = $state<File | null>(null)
 
-  now = getNow()
+  now = $state(getNow())
+  saving = $state(false)
+  private sessionId = 0
+  private readonly pendingEdits = new Map<string, RowEdit[]>()
 
   theme = $derived(computeTheme(this.config.accent, this.dark))
   stats = $derived(computeStats(this.jobs, this.followUps.length))
   tabs = $derived(buildTabs(this.jobs))
 
   decoratedJobs = $derived.by(() =>
-    filterJobs(this.jobs, this.query, this.filter).map((j) =>
-      decorateJob(j, { documents: this.documents, theme: this.theme, config: this.config }),
-    ),
+    filterJobs(this.jobs, this.query, this.filter).map((job) => {
+      const first = this.decoratedFollowUps.find((item) => item.jobId === job.id)
+      const next = first ? { label: first.whenText, urgency: first.bucket } : null
+      return decorateJob({ ...job, next }, { documents: this.documents, theme: this.theme, config: this.config })
+    }),
   )
 
   noResults = $derived(this.decoratedJobs.length === 0)
@@ -81,6 +87,7 @@ export class DashboardStore {
 
   // ---- lifecycle ----------------------------------------------------------
   async load() {
+    const session = this.sessionId
     this.loading = true
     this.error = null
     try {
@@ -90,19 +97,28 @@ export class DashboardStore {
         followUpsApi.listFollowUps(),
         settingsApi.getSettings(),
       ])
+      if (session !== this.sessionId) return
       this.jobs = jobs
       this.documents = documents
       this.followUps = followUps
       this.notif = notif
     } catch (e) {
-      this.error = errText(e)
+      if (session === this.sessionId) this.error = errText(e)
     } finally {
-      this.loading = false
+      if (session === this.sessionId) this.loading = false
     }
   }
 
   /** Clear all user data (on sign-out or account switch) so nothing leaks across sessions. */
   reset() {
+    this.sessionId++
+    this.pendingEdits.clear()
+    this.query = ''
+    this.filter = 'all'
+    this.saving = false
+    this.draftJob = { company: '', role: '', salary: '', location: '', status: 'Applied', jd: '' }
+    this.draftDoc = { name: '', type: 'resume', role: '' }
+    this.draftDocFile = null
     this.jobs = []
     this.documents = []
     this.followUps = []
@@ -113,11 +129,64 @@ export class DashboardStore {
   }
 
   private async persist(fn: () => Promise<unknown>) {
+    const session = this.sessionId
+    this.error = null
     try {
       await fn()
     } catch (e) {
-      this.error = errText(e)
+      if (session !== this.sessionId) return
       await this.load() // resync after a failed optimistic update
+      if (session === this.sessionId) this.error ??= errText(e)
+    }
+  }
+
+  // Show every edit immediately, but send writes for the same field in order.
+  // Only a failed final edit rolls back, and only to the last confirmed value.
+  private async persistEdit(key: string, restore: () => void, edit: RowEdit) {
+    this.error = null
+    edit.apply()
+    const pending = this.pendingEdits.get(key)
+    if (pending) {
+      pending.push(edit)
+      return
+    }
+
+    const session = this.sessionId
+    const queue = [edit]
+    this.pendingEdits.set(key, queue)
+    while (queue.length) {
+      const current = queue[0]
+      try {
+        await current.write()
+        restore = current.apply
+      } catch (e) {
+        if (session === this.sessionId && queue.length === 1) {
+          restore()
+          this.error = errText(e)
+        }
+      }
+      if (session !== this.sessionId) return
+      queue.shift()
+    }
+    this.pendingEdits.delete(key)
+  }
+
+  // A failed save must leave the form and draft intact for retry.
+  private async save<T>(write: () => Promise<T>, accept: (value: T) => void) {
+    if (this.saving) return false
+    const session = this.sessionId
+    this.saving = true
+    this.error = null
+    try {
+      const value = await write()
+      if (session !== this.sessionId) return false
+      accept(value)
+      return true
+    } catch (e) {
+      if (session === this.sessionId) this.error = errText(e)
+      return false
+    } finally {
+      if (session === this.sessionId) this.saving = false
     }
   }
 
@@ -135,10 +204,27 @@ export class DashboardStore {
     this.modal = { type, jobId }
   }
   closeModal() {
+    if (this.modal.type === 'documents') this.draftDocFile = null
     this.modal = { type: null, jobId: null }
+    this.closeViewer()
+  }
+  closeViewer() {
+    this.viewerUrl = null
+    this.viewerName = ''
   }
 
   // ---- jobs ---------------------------------------------------------------
+  setStatus(jobId: string, status: Status) {
+    const job = this.jobs.find((j) => j.id === jobId)
+    if (!job || job.status === status) return
+    const previous = { status: job.status, updatedAt: job.updatedAt }
+    const updatedAt = getNow().toISOString()
+    this.persistEdit(`status:${jobId}`, () => Object.assign(job, previous), {
+      apply: () => Object.assign(job, { status, updatedAt }),
+      write: () => jobsApi.setJobStatus(jobId, status, updatedAt),
+    })
+  }
+
   toggleNotify(jobId: string, channel: Channel) {
     const job = this.jobs.find((j) => j.id === jobId)
     if (!job) return
@@ -155,24 +241,23 @@ export class DashboardStore {
     this.persist(() => jobsApi.setJobDoc(jobId, kind, documentId))
   }
 
-  /** Save the job-description text (empty string clears it back to the fallback). */
-  updateJd(jobId: string, text: string) {
+  async updateJd(jobId: string, text: string) {
     const job = this.jobs.find((j) => j.id === jobId)
-    if (!job) return
+    if (!job) return false
     const value = text.trim() ? text : null
-    job.jd = value
-    this.persist(() => jobsApi.setJobJd(jobId, value))
+    return this.save(() => jobsApi.setJobJd(jobId, value), () => { job.jd = value })
   }
 
   async addJob() {
     if (!this.draftJob.company.trim()) return
     const draft = { ...this.draftJob }
-    this.persist(async () => {
-      const job = await jobsApi.createJob(draft)
+    const modal = this.modal
+    await this.save(() => jobsApi.createJob(draft), (job) => {
       this.jobs = [job, ...this.jobs]
-    }).then(() => {
+      this.filter = 'all'
+      this.query = ''
       this.draftJob = { company: '', role: '', salary: '', location: '', status: 'Applied', jd: '' }
-      this.closeModal()
+      if (modal === this.modal) this.closeModal()
     })
   }
 
@@ -188,12 +273,11 @@ export class DashboardStore {
       }
     }
     const draft = { ...this.draftDoc }
-    await this.persist(async () => {
-      const doc = await documentsApi.createDocument(draft, file ?? undefined)
+    await this.save(() => documentsApi.createDocument(draft, file ?? undefined), (doc) => {
       this.documents = [...this.documents, doc]
+      this.draftDoc = { name: '', type: draft.type, role: '' }
+      this.draftDocFile = null
     })
-    this.draftDoc = { name: '', type: draft.type, role: '' }
-    this.draftDocFile = null
   }
 
   removeDocument(id: string) {
@@ -217,28 +301,49 @@ export class DashboardStore {
    * rendering is unreliable) opens in a new tab.
    */
   async openDocument(filePath: string, fileName = '') {
+    const origin = this.modal
+    this.error = null
     try {
       const url = await documentsApi.signedUrl(filePath)
+      if (origin !== this.modal) return
       if (isPdfPath(filePath) && window.innerWidth >= 680) {
+        // Keep the invoking dialog mounted so its drafts and native file picker survive.
         this.viewerUrl = url
         this.viewerName = fileName
-        this.openModal('viewer')
       } else {
-        window.open(url, '_blank')
+        window.open(url, '_blank', 'noopener')
       }
     } catch (e) {
-      this.error = errText(e)
+      if (origin === this.modal) this.error = errText(e)
     }
   }
 
   // ---- follow-ups ---------------------------------------------------------
+  async addFollowUp(draft: followUpsApi.FollowUpDraft) {
+    const modal = this.modal
+    await this.save(() => followUpsApi.createFollowUp(draft), (item) => {
+      this.followUps = [...this.followUps, item]
+      if (modal === this.modal) this.closeModal()
+    })
+  }
+  async updateFollowUpNote(id: string, detail: string) {
+    const item = this.followUps.find((f) => f.id === id)
+    if (!item) return false
+    return this.save(() => followUpsApi.setFollowUpNote(id, detail), () => { item.detail = detail })
+  }
   doneFollowUp(id: string) {
     this.followUps = this.followUps.filter((f) => f.id !== id)
     this.persist(() => followUpsApi.deleteFollowUp(id))
   }
   snoozeFollowUp(id: string) {
-    // Same behaviour as done in the design (removed from the queue).
-    this.doneFollowUp(id)
+    const item = this.followUps.find((f) => f.id === id)
+    if (!item) return
+    const previous = item.dueAt
+    const dueAt = snoozedUntil(previous, getNow())
+    this.persistEdit(`snooze:${id}`, () => { item.dueAt = previous }, {
+      apply: () => { item.dueAt = dueAt },
+      write: () => followUpsApi.rescheduleFollowUp(id, dueAt),
+    })
   }
   setFollowUpChannel(id: string, channel: Channel) {
     const fu = this.followUps.find((f) => f.id === id)

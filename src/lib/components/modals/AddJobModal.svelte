@@ -2,48 +2,55 @@
   import type { Status } from '../../types'
   import type { JobDraft } from '../../data/jobs'
   import Modal from '../Modal.svelte'
-  import { PRIMARY_BTN, GHOST_BTN } from '../../styles'
+  import DialogHeader from '../DialogHeader.svelte'
 
   interface Props {
     draft: JobDraft
     statuses: readonly Status[]
     onField: (field: keyof JobDraft, value: string) => void
     onAdd: () => void
+    error?: string | null
+    saving?: boolean
     onClose: () => void
   }
-  let { draft, statuses, onField, onAdd, onClose }: Props = $props()
+  let { draft, statuses, onField, onAdd, error, saving, onClose }: Props = $props()
 
-  const labelText = 'display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px'
-  const input = 'width:100%;height:40px;padding:0 12px;border:1px solid var(--border-2);border-radius:9px;outline:none;background:var(--surface);color:var(--ink)'
 </script>
 
-<Modal label="Add a job" width={520} {onClose}>
-  <div style="padding:20px 24px;border-bottom:1px solid var(--hairline);display:flex;align-items:center">
-    <div style="font-size:16px;font-weight:700;color:var(--ink)">Add a job</div>
-    <button onclick={onClose} aria-label="Close" style="margin-left:auto;font-size:20px;color:var(--muted);line-height:1;width:32px;height:32px"><span aria-hidden="true">✕</span></button>
-  </div>
-  <div style="padding:20px 24px;display:flex;flex-direction:column;gap:13px">
-    <div style="display:flex;gap:12px;flex-wrap:wrap">
-      <label style="flex:1;min-width:140px"><span style={labelText}>Company</span><input value={draft.company} oninput={(e) => onField('company', e.currentTarget.value)} placeholder="Acme" style={input} /></label>
-      <label style="flex:1;min-width:140px"><span style={labelText}>Role</span><input value={draft.role} oninput={(e) => onField('role', e.currentTarget.value)} placeholder="Product Designer" style={input} /></label>
+<Modal label="Add a job" width={550} {onClose}>
+  <DialogHeader title="Add a job" subtitle="Only the company name is required." {onClose} />
+  <form onsubmit={(e) => { e.preventDefault(); if (!saving) onAdd() }}>
+    <div class="dialog-body">
+      <label class="field">Company
+        <input required pattern=".*\S.*" value={draft.company} oninput={(e) => onField('company', e.currentTarget.value)} placeholder="Acme" />
+      </label>
+      <label class="field">Role
+        <input value={draft.role} oninput={(e) => onField('role', e.currentTarget.value)} placeholder="Product Designer" />
+      </label>
+      <label class="field">Salary range
+        <input value={draft.salary} oninput={(e) => onField('salary', e.currentTarget.value)} placeholder="$150–180k" />
+      </label>
+      <label class="field">Location
+        <input value={draft.location} oninput={(e) => onField('location', e.currentTarget.value)} placeholder="Remote (US)" />
+      </label>
+      <label class="field wide">Status
+        <select value={draft.status} onchange={(e) => onField('status', e.currentTarget.value)}>
+          {#each statuses as status}<option value={status}>{status}</option>{/each}
+        </select>
+      </label>
+      <label class="field wide">Job description
+        <textarea rows="5" value={draft.jd} oninput={(e) => onField('jd', e.currentTarget.value)} placeholder="Paste or write the job description…"></textarea>
+      </label>
+      {#if error}<p role="alert" class="wide alert">{error}</p>{/if}
     </div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap">
-      <label style="flex:1;min-width:140px"><span style={labelText}>Salary range</span><input value={draft.salary} oninput={(e) => onField('salary', e.currentTarget.value)} placeholder="$150–180k" style={input} /></label>
-      <label style="flex:1;min-width:140px"><span style={labelText}>Location</span><input value={draft.location} oninput={(e) => onField('location', e.currentTarget.value)} placeholder="Remote (US)" style={input} /></label>
+    <div class="dialog-actions">
+      <button class="btn" type="button" onclick={onClose}>Cancel</button>
+      <button class="btn primary" disabled={saving}>{saving ? 'Saving…' : 'Add job'}</button>
     </div>
-    <label><span style={labelText}>Status</span>
-      <select value={draft.status} onchange={(e) => onField('status', e.currentTarget.value)} style="width:100%;height:40px;padding:0 10px;border:1px solid var(--border-2);border-radius:9px;background:var(--surface);outline:none;color:var(--ink-2)">
-        {#each statuses as s (s)}
-          <option value={s}>{s}</option>
-        {/each}
-      </select>
-    </label>
-    <label><span style={labelText}>Job description <span style="font-weight:400;color:var(--faint)">(optional)</span></span>
-      <textarea value={draft.jd} oninput={(e) => onField('jd', e.currentTarget.value)} placeholder="Paste or write the job description…" style="width:100%;min-height:96px;resize:vertical;padding:10px 12px;border:1px solid var(--border-2);border-radius:9px;outline:none;background:var(--surface);color:var(--ink);font-size:14px;line-height:1.6;font-family:inherit"></textarea>
-    </label>
-  </div>
-  <div style="padding:16px 24px;border-top:1px solid var(--hairline);display:flex;gap:10px;justify-content:flex-end;background:var(--surface-2)">
-    <button onclick={onClose} style="height:40px;padding:0 16px;border-radius:9px;font-size:13px;font-weight:600;{GHOST_BTN}">Cancel</button>
-    <button onclick={onAdd} style="height:40px;padding:0 18px;border-radius:9px;font-size:13px;font-weight:700;{PRIMARY_BTN}">Add job</button>
-  </div>
+  </form>
 </Modal>
+
+<style>
+  .dialog-body { grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr)); }
+  .wide { grid-column: 1 / -1; }
+</style>

@@ -1,77 +1,107 @@
 <script lang="ts">
-  import { computeTheme, themeVars } from '../logic/theme'
-  import { DEFAULT_CONFIG } from '../types'
-  import { PRIMARY_BTN, GHOST_BTN } from '../styles'
+  import X from '@lucide/svelte/icons/x'
+  import Modal from './Modal.svelte'
 
   interface Props {
+    initialMode?: 'signin' | 'signup'
     error: string | null
+    configured?: boolean
+    onClose?: () => void
+    onSwitch?: () => void
     onGoogle: () => void
     onSignIn: (email: string, password: string) => void
     onSignUp: (email: string, password: string) => void
   }
-  let { error, onGoogle, onSignIn, onSignUp }: Props = $props()
-
-  let mode = $state<'signin' | 'signup'>('signin')
+  let { initialMode = 'signin', error, configured = true, onClose = () => {}, onSwitch, onGoogle, onSignIn, onSignUp }: Props = $props()
+  let alternate = $state(false)
+  const signup = $derived((initialMode === 'signup') !== alternate)
+  const title = $derived(signup ? 'Create your account' : 'Welcome back')
   let email = $state('')
   let password = $state('')
+  let pending = $state(false)
+  let registeredEmail = $state('')
 
-  const theme = computeTheme(DEFAULT_CONFIG.accent, false)
-  const input =
-    'width:100%;height:42px;padding:0 12px;border:1px solid var(--border-2);border-radius:9px;outline:none;background:var(--surface);color:var(--ink);font-size:14px'
-  const label = 'display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px'
+  function dismiss() {
+    if (!pending) onClose()
+  }
 
-  function submit(e: SubmitEvent) {
+  async function google() {
+    if (pending) return
+    pending = true
+    try {
+      await onGoogle()
+    } finally {
+      pending = false
+    }
+  }
+
+  async function submit(e: SubmitEvent) {
     e.preventDefault()
-    if (!email.trim() || !password) return
-    if (mode === 'signin') onSignIn(email.trim(), password)
-    else onSignUp(email.trim(), password)
+    const address = email.trim()
+    if (!address || !password || pending) return
+    pending = true
+    try {
+      if (signup) {
+        await onSignUp(address, password)
+        if (!error) registeredEmail = address
+      } else await onSignIn(address, password)
+    } finally {
+      pending = false
+    }
   }
 </script>
 
-<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:24px;{themeVars(theme)}">
-  <div style="width:380px;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.18);padding:30px 28px">
-    <div style="text-align:center;font-weight:700;font-size:22px;letter-spacing:-.6px;color:var(--ink)">
-      Seek and <span style="color:var(--brand)">Keep</span>
-    </div>
-    <div style="text-align:center;font-size:13.5px;color:var(--faint);margin-top:4px;margin-bottom:22px">
-      {mode === 'signin' ? 'Sign in to your dashboard' : 'Create your account'}
-    </div>
-
-    <button
-      onclick={onGoogle}
-      style="width:100%;height:42px;border-radius:9px;font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px;{GHOST_BTN}"
-    >
-      <span aria-hidden="true" style="font-weight:700;color:#4285F4">G</span> Continue with Google
-    </button>
-
-    <div style="display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--faint);font-size:12px">
-      <span style="flex:1;height:1px;background:var(--hairline)"></span>or<span style="flex:1;height:1px;background:var(--hairline)"></span>
-    </div>
-
-    <form onsubmit={submit} style="display:flex;flex-direction:column;gap:13px">
-      <label><span style={label}>Email</span>
-        <input bind:value={email} type="email" autocomplete="email" aria-label="Email" placeholder="you@example.com" style={input} />
-      </label>
-      <label><span style={label}>Password</span>
-        <input bind:value={password} type="password" autocomplete={mode === 'signin' ? 'current-password' : 'new-password'} aria-label="Password" placeholder="••••••••" style={input} />
-      </label>
-      <button type="submit" style="height:42px;border-radius:9px;font-size:14px;font-weight:700;{PRIMARY_BTN}">
-        {mode === 'signin' ? 'Sign in' : 'Create account'}
-      </button>
-    </form>
-
-    {#if error}
-      <div role="alert" style="margin-top:14px;font-size:12.5px;color:var(--danger);text-align:center">{error}</div>
-    {/if}
-
-    <div style="text-align:center;margin-top:18px;font-size:12.5px;color:var(--faint)">
-      {#if mode === 'signin'}
-        No account?
-        <button onclick={() => (mode = 'signup')} style="color:var(--link);font-weight:600">Create one</button>
+<Modal label={title} width={438} onClose={dismiss}>
+  <div class="auth">
+    <button class="icon-btn" disabled={pending} onclick={dismiss} aria-label="Close"><X size={21} /></button>
+    <img src="/favicon.svg" width="44" height="44" alt="Seek and Keep" />
+    <h2>{title}</h2>
+    {#if !configured}
+      <p role="alert">Accounts are unavailable. This site needs a Supabase connection before you can sign in.</p>
+    {:else}
+      {#if registeredEmail && !error}
+        <p role="status">Check your inbox at {registeredEmail} for a confirmation link.</p>
       {:else}
-        Already have an account?
-        <button onclick={() => (mode = 'signin')} style="color:var(--link);font-weight:600">Sign in</button>
+        <button class="btn" disabled={pending} onclick={google}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
+            <path fill="#4285f4" d="M23.5 12.3c0-.8-.07-1.6-.2-2.3H12v4.5h6.45a5.5 5.5 0 0 1-2.38 3.6v3h3.86c2.28-2.11 3.57-5.2 3.57-8.8" />
+            <path fill="#34a853" d="M12 24c3.23 0 5.94-1.06 7.93-2.9l-3.86-3a7.3 7.3 0 0 1-10.83-3.8h-4v3.1A12 12 0 0 0 12 24" />
+            <path fill="#fbbc05" d="M5.24 14.3a7.3 7.3 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z" />
+            <path fill="#ea4335" d="M12 4.75c1.77 0 3.36.61 4.6 1.81l3.43-3.44A11.56 11.56 0 0 0 12 0 12 12 0 0 0 1.24 6.6l4 3.1A7.2 7.2 0 0 1 12 4.75" />
+          </svg>
+          Continue with Google
+        </button>
+        <div class="divider">or</div>
+        <form onsubmit={submit}>
+          <label class="field">Email
+            <input bind:value={email} readonly={pending} type="email" autocomplete="email" placeholder="you@example.com" required />
+          </label>
+          <label class="field">Password
+            <input bind:value={password} readonly={pending} type="password" autocomplete={signup ? 'new-password' : 'current-password'} required />
+          </label>
+          {#if error}<p class="alert" role="alert">{error}</p>{/if}
+          <button class="btn primary" disabled={pending} type="submit">
+            {pending ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}
+          </button>
+        </form>
       {/if}
-    </div>
+      <p class="switch">{signup ? 'Already have an account?' : 'New to Seek and Keep?'}
+        <button disabled={pending} onclick={() => { alternate = !alternate; registeredEmail = ''; password = ''; onSwitch?.() }}>
+          {signup ? 'Sign in' : 'Create one'}
+        </button>
+      </p>
+    {/if}
   </div>
-</div>
+</Modal>
+
+<style>
+  .auth { background: #fdf7eb; padding: 34px clamp(22px, 5vw, 38px) 22px; text-align: center; }
+  .icon-btn { position: absolute; top: 10px; right: 10px; }
+  h2 { font: 550 34px/1.1 var(--serif); letter-spacing: -.045em; margin: 15px 0 24px; }
+  .btn { width: 100%; min-height: 48px; font-size: 15px; }
+  .divider { display: flex; gap: 14px; align-items: center; font-size: 13px; color: var(--faint); margin-block: 16px; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  form { text-align: left; display: grid; gap: 16px; }
+  .switch { color: var(--muted); font-size: 14px; margin-top: 12px; }
+  .switch button { min-height: 44px; color: var(--link); font-weight: 700; }
+</style>
