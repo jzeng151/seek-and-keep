@@ -65,16 +65,56 @@ test.describe('Seek and Keep dashboard', () => {
     await expect(dialog).toHaveCount(0)
   })
 
-  test('dark mode toggles the palette', async ({ page }) => {
+  test('the workspace and dialogs share the sunrise and night palettes', async ({ page }) => {
+    await page.setViewportSize({ width: 2543, height: 1270 })
+    const illustrations: string[] = []
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname
+      if (path.startsWith('/art/tour/')) illustrations.push(path)
+    })
     await gotoDashboard(page)
+    const heading = page.getByRole('heading', { name: 'Dashboard', level: 1 })
+    await expect(heading).toHaveCSS('font-size', '40px')
+    await expect(heading).toHaveCSS('color', 'rgb(36, 48, 70)')
+    await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(20, 35, 56)')
+    await expect(page.getByRole('button', { name: '+ Add job' })).toHaveCSS('background-color', 'rgb(243, 181, 135)')
     const toggle = page.getByRole('button', { name: 'Switch to dark mode' })
     await toggle.click()
     await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible()
-    // the root background var flips to the dark surface
-    const bg = await page.evaluate(() =>
-      getComputedStyle(document.querySelector('main')!).backgroundColor,
-    )
-    expect(bg).not.toBe('')
+    await expect(heading).toHaveCSS('color', 'rgb(237, 230, 217)')
+    await page.getByRole('button', { name: '+ Add job' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toHaveCSS('background-color', 'rgb(28, 44, 66)')
+    await expect(dialog.getByRole('heading').first()).toHaveCSS('color', 'rgb(237, 230, 217)')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Switch to light mode' }).click()
+    await expect(heading).toHaveCSS('color', 'rgb(36, 48, 70)')
+    expect(illustrations).toEqual([])
+  })
+
+  test('small screens keep account, search and job actions usable with wider text', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await gotoDashboard(page)
+    await page.addStyleTag({ content: `* { letter-spacing: .12em !important; word-spacing: .16em !important; line-height: 1.5 !important }` })
+    const search = page.getByRole('searchbox')
+    const account = page.getByRole('button', { name: 'Account menu' })
+    expect((await search.boundingBox())!.width).toBeGreaterThan(120)
+    await expect(account).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: '+ Add job' })).toBeInViewport({ ratio: 1 })
+    await search.fill('Linear')
+    await expect(page.getByText('Linear · Design Engineer')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+
+    await page.setViewportSize({ width: 720, height: 640 })
+    await account.click()
+    const menu = page.getByText('Signed in as')
+    const signOut = page.getByRole('button', { name: 'Sign out' })
+    await expect(menu).toBeInViewport({ ratio: 1 })
+    await expect(signOut).toBeInViewport({ ratio: 1 })
+    await signOut.focus()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    await expect(account).toBeFocused()
   })
 
   test('collapses the stats grid on a narrow viewport', async ({ page }) => {

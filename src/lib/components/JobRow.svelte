@@ -77,16 +77,16 @@
   .description { flex: 1; text-align: left; gap: 14px; }
   .description:hover strong { color: var(--link); text-decoration: underline; text-underline-offset: .22em; }
   .monogram, .contacts span { display: grid; place-items: center; background: var(--chip); color: var(--ink-2); flex: none; }
-  .monogram { height: 44px; width: 44px; font: 600 20px/1 var(--serif); letter-spacing: -.03em; padding-top: 3px; border-radius: 12px; }
-  .identity { text-wrap: pretty; font-size: 13px; color: var(--muted); }
-  strong { display: block; color: var(--ink); font-size: 16px; letter-spacing: -.02em; margin-bottom: 2px; font-weight: 680; }
+  .monogram { height: 44px; width: 44px; font: 500 1.125rem/1 var(--serif); padding-top: 3px; border-radius: 50%; background: var(--horizon); }
+  .identity { min-width: 0; text-wrap: pretty; font-size: .875rem; color: var(--muted); line-height: 1.55; }
+  strong { display: block; color: var(--ink); font-size: 1.0625rem; margin-bottom: 2px; font-weight: 600; }
   .stage { position: relative; border-radius: 22px; flex: none; }
   .stage :global(svg) { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); pointer-events: none; }
-  select { appearance: none; border: none; border-radius: inherit; font-weight: 650; font-size: 13px; background: transparent; padding: 0 29px 0 13px; height: 34px; field-sizing: content; }
+  select { appearance: none; border: none; border-radius: inherit; font-weight: 600; font-size: .875rem; background: transparent; padding: 0 29px 0 13px; min-height: 38px; field-sizing: content; }
   option { background: var(--surface); color: var(--ink); }
   .open { display: grid; place-items: center; width: 22px; height: 44px; color: var(--muted); }
   .tools { margin-left: 58px; gap: 0 20px; flex-wrap: wrap; position: relative; padding-right: 64px; }
-  .tools button, summary, .details { gap: 6px; color: var(--muted); font-weight: 550; font-size: 13px; min-height: 38px; }
+  .tools button, summary, .details { gap: 6px; color: var(--muted); font-weight: 500; font-size: .875rem; min-height: 40px; }
   .tools > button { max-width: min(46%, 265px); }
   .tools button span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
   .tools :global(svg) { flex: none; }
@@ -106,7 +106,8 @@
     .description { align-items: start; gap: 10px; }
     .monogram { width: 36px; height: 36px; font-size: 16px; }
     .open { display: none; }
-    select { height: 44px; font-size: 12px; }
+    strong { font-size: 1rem; }
+    select { min-height: 44px; font-size: .8125rem; }
     .tools { margin-left: 0; gap: 0 12px; }
     .tools button, summary { min-height: 44px; }
     .tools > button { max-width: 100%; }
@@ -115,4 +116,8 @@
     .reminders button { width: 44px; }
   }
   @media (max-width: 420px) { .monogram { display: none; } }
+  @media (max-width: 23rem) {
+    .main { flex-wrap: wrap; gap: 6px; }
+    .description { flex-basis: 100%; }
+  }
 </style>

@@ -72,7 +72,7 @@
 <style>
   .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
   .status { margin-right: auto; font-size: 13px; border-radius: 18px; padding: 5px 12px; font-weight: 650; }
-  p { line-height: 1.7; font-size: 15px; color: var(--ink-2); white-space: pre-wrap; }
+  p { line-height: 1.65; font-size: 1rem; color: var(--ink-2); white-space: pre-wrap; }
   .files { padding-top: 18px; border-top: 1px solid var(--hairline); }
   .files .line { justify-content: space-between; color: var(--muted); min-height: 32px; }
 </style>

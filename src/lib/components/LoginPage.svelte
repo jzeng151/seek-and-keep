@@ -95,9 +95,9 @@
 </Modal>
 
 <style>
-  .auth { background: #fdf7eb; padding: 34px clamp(22px, 5vw, 38px) 22px; text-align: center; }
+  .auth { background: linear-gradient(var(--surface-2), var(--surface) 35%); padding: 34px clamp(22px, 5vw, 38px) 22px; text-align: center; }
   .icon-btn { position: absolute; top: 10px; right: 10px; }
-  h2 { font: 550 34px/1.1 var(--serif); letter-spacing: -.045em; margin: 15px 0 24px; }
+  h2 { font: 500 2rem/1.15 var(--serif); letter-spacing: -.013em; margin: 15px 0 24px; }
   .btn { width: 100%; min-height: 48px; font-size: 15px; }
   .divider { display: flex; gap: 14px; align-items: center; font-size: 13px; color: var(--faint); margin-block: 16px; }
   .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }

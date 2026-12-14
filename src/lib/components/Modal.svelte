@@ -27,7 +27,7 @@
 <style>
   dialog {
     --pad: clamp(18px, 4vw, 26px);
-    border: none;
+    border: 1px solid var(--border);
     border-radius: 20px;
     padding: 0;
     background: var(--surface);
@@ -35,11 +35,11 @@
     max-width: calc(100% - 28px);
     max-height: 92dvh;
     overflow-wrap: anywhere;
-    box-shadow: 0 28px 80px #071d2840;
+    box-shadow: 0 22px 72px #09182b40;
     animation: arrive .24s var(--ease);
   }
-  dialog::backdrop { background: #03091dbf; backdrop-filter: blur(6px); }
-  dialog :global(.dialog-body) { display: grid; gap: 18px; padding: 22px var(--pad); }
+  dialog::backdrop { background: #101e33ad; backdrop-filter: blur(5px); }
+  dialog :global(.dialog-body) { display: grid; grid-auto-columns: minmax(0, 1fr); gap: 18px; padding: 22px var(--pad); }
   dialog :global(.dialog-actions) {
     display: flex;
     flex-wrap: wrap;

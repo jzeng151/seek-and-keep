@@ -86,7 +86,6 @@
     <button class="icon-btn" onclick={onOpenSettings} aria-label="Notification settings" title="Notification settings"><Sliders size={18} /></button>
   </div>
   <div class="agenda">
-    <img src="/art/tour/window.webp" alt="" width="960" height="768" />
     {#if hero}
       <div class="next" aria-live="polite">
         <p class="when">NEXT UP · {hero.heroWhen}</p>
@@ -123,31 +122,29 @@
   .heading { justify-content: space-between; margin: -7px 0 11px; }
   h2 span { color: var(--muted); font: 550 15px 'DM Sans Variable', sans-serif; vertical-align: middle; margin-left: 4px; }
   .agenda { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
-  img { display: block; width: 100%; height: auto; aspect-ratio: 3.1; object-fit: cover; object-position: center 93%; }
   .next { padding: 21px 20px 17px; }
-  .when { color: var(--rust); font-weight: 750; font-size: 11.5px; letter-spacing: .065em; }
-  h3 { margin-block: 7px 3px; font-size: 20px; letter-spacing: -.035em; }
-  p { font-size: 14px; color: var(--muted); }
+  .when { color: var(--rust); font-weight: 650; font-size: .8125rem; letter-spacing: .04em; }
+  h3 { margin-block: 7px 3px; font: 500 1.5rem/1.2 var(--serif); letter-spacing: -.013em; }
+  p { font-size: .9375rem; color: var(--muted); line-height: 1.6; }
   .note { margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--border-2); color: var(--ink-2); white-space: pre-wrap; }
-  .actions { gap: 5px 9px; flex-wrap: wrap; margin-top: 16px; }
-  .btn { padding: 0 11px; font-size: 13px; border-radius: 26px; gap: 5px; }
-  .link { font-size: 13px; font-weight: 650; color: var(--link); min-height: 44px; }
+  .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; margin-top: 16px; }
+  .btn { padding: 4px 8px; font-size: .875rem; gap: 5px; }
+  .link { font-size: .875rem; font-weight: 600; color: var(--link); min-height: 44px; }
   .link:hover { text-decoration: underline; }
-  .actions .link:last-child { margin-left: auto; }
+
   .item, .add { width: 100%; border-top: 1px solid var(--hairline); gap: 13px; padding: 14px 20px; }
-  .item { text-align: left; color: var(--muted); font-size: 13px; }
+  .item { text-align: left; color: var(--muted); font-size: .875rem; }
   .item span { flex: 1; }
   .item[aria-expanded=true] :global(svg:last-child) { transform: rotate(180deg); }
   .detail { padding: 0 20px 18px; }
-  strong { display: block; color: var(--ink); font-size: 14px; font-weight: 650; }
-  b { font-size: 12px; font-weight: 650; }
+  strong { display: block; color: var(--ink); font-size: .9375rem; font-weight: 600; }
+  b { font-size: .8125rem; font-weight: 600; }
   .item:hover, .add:hover { background: var(--surface-2); }
   .item:focus-visible, .add:focus-visible { outline-offset: -4px; }
   .add { justify-content: center; font-size: 14px; gap: 6px; }
   @media (max-width: 960px) {
-    img { display: none; }
     .heading { margin-top: 0; }
     .next { padding: 16px; }
-    .actions .link:last-child { margin-left: 0; }
+    .item { padding: 14px 16px; gap: 9px; }
   }
 </style>
