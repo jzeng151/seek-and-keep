@@ -5,7 +5,7 @@
   import { themeVars } from './lib/logic/theme'
   import { getNow, formatLongDate } from './lib/logic/dates'
   import { STATUSES } from './lib/types'
-  import LoginPage from './lib/components/LoginPage.svelte'
+  import LandingPage from './lib/components/LandingPage.svelte'
   import TopBar from './lib/components/TopBar.svelte'
   import StatsRow from './lib/components/StatsRow.svelte'
   import FollowUps from './lib/components/FollowUps.svelte'
@@ -44,15 +44,14 @@
   const coverRows = $derived(covers.map((t) => ({ ...t, uses: d.documentUses(t.id) })))
 </script>
 
+<svelte:head>
+  <title>{auth.session ? 'Dashboard · Seek and Keep' : 'Seek and Keep · Job application tracker'}</title>
+</svelte:head>
+
 {#if !auth.ready}
   <div class="loading intro-loading" role="status">Loading…</div>
 {:else if !auth.session}
-  <LoginPage
-    error={auth.error}
-    onGoogle={() => auth.signInWithGoogle()}
-    onSignIn={(email, password) => auth.signInWithPassword(email, password)}
-    onSignUp={(email, password) => auth.signUpWithPassword(email, password)}
-  />
+  <LandingPage {auth} />
 {:else}
 <div class="workspace" style={themeVars(d.theme)}>
   <TopBar
