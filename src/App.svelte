@@ -43,7 +43,7 @@
     onSignUp={(email, password) => auth.signUpWithPassword(email, password)}
   />
 {:else}
-<div style="min-height:100vh;background:var(--bg);color:var(--ink);{themeVars(d.theme)}">
+<div class="workspace" style={themeVars(d.theme)}>
   <TopBar
     query={d.query}
     documentCount={d.documents.length}
@@ -152,6 +152,7 @@
 
   {#if d.modal.type === 'settings'}
     <SettingsModal
+      error={d.error}
       notif={d.notif}
       fus={d.decoratedFollowUps}
       onTiming={(v) => d.setNotif('timing', v)}
@@ -166,6 +167,7 @@
 {/if}
 
 <style>
+  .workspace { min-height: 100vh; background: var(--bg); color: var(--ink); --content: 1344px; --space: clamp(18px, 4vw, 52px); }
   .main {
     max-width: 1200px;
     margin: 0 auto;

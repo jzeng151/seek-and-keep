@@ -20,16 +20,15 @@ describe('Modal', () => {
 
   it('closes on Escape', async () => {
     const onClose = setup()
-    await fireEvent.keyDown(window, { key: 'Escape' })
+    await fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  it('closes on backdrop click but not on dialog click', async () => {
+  it('allows outside dismissal but does not close on an inside click', async () => {
     const onClose = setup()
-    await fireEvent.click(screen.getByRole('dialog'))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveAttribute('closedby', 'any')
+    await fireEvent.click(dialog)
     expect(onClose).not.toHaveBeenCalled()
-    // backdrop is the dialog's parent
-    await fireEvent.click(screen.getByRole('dialog').parentElement!)
-    expect(onClose).toHaveBeenCalledOnce()
   })
 })

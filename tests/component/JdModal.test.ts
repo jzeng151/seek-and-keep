@@ -32,7 +32,7 @@ describe('JdModal', () => {
 
   it('closes on Escape', async () => {
     const h = setup()
-    await fireEvent.keyDown(window, { key: 'Escape' })
+    await fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
     expect(h.onClose).toHaveBeenCalledOnce()
   })
 

@@ -1,72 +1,49 @@
-/* Base tokens & resets — ported from the design's <helmet> <style>. */
-* {
-  box-sizing: border-box;
-}
-html,
-body {
-  margin: 0;
-}
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/newsreader/standard.css';
+
 :root {
-  --bg: #f1f1ec;
-  --header-bg: rgba(241, 241, 236, 0.9);
-  --surface: #ffffff;
-  --surface-2: #fafaf7;
-  --chip: #edede6;
-  --ink: #17171a;
-  --ink-2: #3a3a40;
-  --muted: #55555d;
-  --faint: #6b6b73;
-  --faint-2: #6e6e77;
-  --border: #deded7;
-  --border-2: #cfcfc7;
-  --hairline: #e6e6df;
-  --link: #1f53de;
-  --focus: #1f53de;
-  --danger: #b5372b;
-  --c-amber: #8a6410;
-  --c-violet: #6d28d9;
-  --c-green: #15803d;
-  --c-red: #b5372b;
-  --brand: #1f53de;
+  --serif: 'Newsreader Variable', Georgia, serif;
+  --bg: #fdf7eb;
+  --header-bg: #101f38;
+  --surface: #fffdf8;
+  --surface-2: #faf3e6;
+  --chip: #eee7da;
+  --ink: #14243d;
+  --ink-2: #304263;
+  --muted: #47566e;
+  --faint: #596475;
+  --border: #d8d1c5;
+  --border-2: #92949a;
+  --hairline: #e1dacd;
+  --link: #8f341c;
+  --focus: #046275;
+  --danger: #ac3321;
+  --rust: #943d22;
+  --accent: #142641;
+  --accent-ink: #fffdf8;
+  --ease: cubic-bezier(.2,.75,.25,1);
 }
+* { box-sizing: border-box; }
+html, body, h1, h2, h3, p, figure { margin: 0; }
+html { scroll-behavior: auto; }
 body {
   background: var(--bg);
-  font-family: 'Helvetica Neue', Helvetica, Arimo, Arial, sans-serif;
+  font: 400 16px/1.5 'DM Sans Variable', Arial, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
-a {
-  color: var(--link);
-  text-decoration: none;
-}
-a:hover {
-  color: var(--link);
-  text-decoration: underline;
-}
-input,
-select,
-button,
-textarea {
-  font-family: inherit;
-  font-size: inherit;
-}
-::placeholder {
-  color: var(--faint);
-}
-button {
-  cursor: pointer;
-  border: none;
-  background: none;
-  padding: 0;
-}
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-  outline: 2.5px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: 8px;
-}
+/* Lock the scrolling element, not the body: a new scroll container would
+   unpin the illustration while the account or demo dialog is open. */
+html:has(dialog[open]) { overflow: hidden; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: .22em; }
+input, select, button, textarea { font: inherit; color: inherit; min-width: 0; }
+button, select, summary { cursor: pointer; }
+button { border: none; background: none; padding: 0; }
+button, a { transition: background-color .18s, color .18s, transform .18s, box-shadow .18s; }
+button:disabled { opacity: .6; cursor: wait; }
+::placeholder { color: var(--faint); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .sr-only {
   position: absolute;
   width: 1px;
@@ -77,4 +54,45 @@ select:focus-visible {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+.btn, .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 32px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ink);
+  background: var(--surface);
+}
+.icon-btn { width: 44px; padding: 0; flex: none; border: 0; background: transparent; }
+.btn:hover, .icon-btn:hover { background: var(--chip); text-decoration: none; }
+.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.primary:hover { background: color-mix(in srgb, var(--accent), #5078b0 27%); }
+.btn:active, .icon-btn:active { transform: scale(.98); }
+.field { display: grid; gap: 6px; font-size: 13px; font-weight: 650; min-width: 0; }
+.field :is(input, textarea, select), .control {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border-2);
+  border-radius: 9px;
+  padding: 9px 12px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 400;
+}
+textarea { resize: vertical; }
+.alert { font-size: 14px; color: var(--danger); overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .field :is(input, textarea, select), .control { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
