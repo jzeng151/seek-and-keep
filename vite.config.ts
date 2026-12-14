@@ -2,7 +2,8 @@ import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { svelteTesting } from '@testing-library/svelte/vite'
 
-// https://vite.dev/config/
+// Seed dates and expected display strings in the test suite use UTC.
+if (process.env.VITEST) process.env.TZ = 'UTC'
 export default defineConfig({
   plugins: [svelte(), svelteTesting()],
   test: {

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { supabase } from '../../src/lib/supabase'
 import { createJob, listJobs, setJobDoc, setJobJd, setJobNotify } from '../../src/lib/data/jobs'
 import { createDocument, deleteDocument, listDocuments, signedUrl } from '../../src/lib/data/documents'
-import { deleteFollowUp, listFollowUps } from '../../src/lib/data/followUps'
+import { createFollowUp, deleteFollowUp, listFollowUps, rescheduleFollowUp, setFollowUpNote } from '../../src/lib/data/followUps'
 import { getSettings, updateSettings } from '../../src/lib/data/settings'
 
 // Integration tests hit the local Supabase stack (`npm run db:start && npm run db:reset`).
@@ -137,6 +137,30 @@ describe('mutations', () => {
       expect(jobs.find((j) => j.id === job.id)?.jd).toBeNull()
     } finally {
       await supabase.from('jobs').delete().eq('id', job.id)
+    }
+  })
+
+  it('keeps the contact and conversation note on the same follow-up after rescheduling', async (ctx) => {
+    if (!reachable) return ctx.skip()
+    const jobId = await figmaJobId()
+    const action = 'Check in · Recruiting team'
+    const detail = 'Discussed flexible hours.\nAsk about the shift change.'
+    const item = await createFollowUp({
+      jobId, action, detail, channel: 'email', timing: '1day', dueAt: '2036-04-02T10:00:00Z',
+    })
+    try {
+      await rescheduleFollowUp(item.id, '2036-04-03T10:00:00Z')
+      const saved = (await listFollowUps()).find((entry) => entry.id === item.id)
+      expect(saved).toMatchObject({ jobId, action, detail })
+      expect(new Date(saved!.dueAt).toISOString()).toBe('2036-04-03T10:00:00.000Z')
+      await setFollowUpNote(item.id, 'Updated topic')
+      expect((await listFollowUps()).find((row) => row.id === item.id)).toMatchObject({
+        jobId, action, detail: 'Updated topic', dueAt: saved!.dueAt,
+      })
+      await setFollowUpNote(item.id, '')
+      expect((await listFollowUps()).find((row) => row.id === item.id)?.detail).toBe('')
+    } finally {
+      await deleteFollowUp(item.id)
     }
   })
 

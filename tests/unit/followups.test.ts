@@ -18,7 +18,7 @@ describe('decorateFollowUp', () => {
     expect(d.company).toBe('Figma')
     expect(d.bucket).toBe('today')
     expect(d.channelIcon).toBe('✉')
-    expect(d.primaryLabel).toBe('Send email now')
+    expect(d.primaryLabel).toBe('Mark done')
     expect(d.whenText).toBe('Today · 3:00 PM')
     expect(d.heroWhen).toBe('TODAY · 3:00 PM')
     expect(d.whenChipStyle).toBe('color:#B0201A')
@@ -28,9 +28,15 @@ describe('decorateFollowUp', () => {
   it('uses the text channel icon/label and dark chip colors', () => {
     const d = decorateFollowUp(f2, { company: 'Stripe', role: 'PD' }, NOW, true)
     expect(d.channelIcon).toBe('💬')
-    expect(d.primaryLabel).toBe('Send text now')
+    expect(d.primaryLabel).toBe('Mark done')
     expect(d.bucket).toBe('soon')
     expect(d.whenChipStyle).toBe('color:#E5B057')
+  })
+
+  it('marks older follow-ups as overdue, not today', () => {
+    const d = decorateFollowUp(f1, undefined, '2026-07-10T10:00:00Z', false)
+    expect(d.whenText).toBe('Overdue · Jul 8 · 3:00 PM')
+    expect(d.whenShort).toBe('Overdue')
   })
 
   it('degrades gracefully when the job is missing', () => {

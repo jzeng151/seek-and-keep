@@ -3,7 +3,7 @@
   import { dashboard } from './lib/stores/dashboard.svelte'
   import { auth } from './lib/stores/auth.svelte'
   import { themeVars } from './lib/logic/theme'
-  import { formatLongDate } from './lib/logic/dates'
+  import { getNow, formatLongDate } from './lib/logic/dates'
   import { STATUSES } from './lib/types'
   import LoginPage from './lib/components/LoginPage.svelte'
   import TopBar from './lib/components/TopBar.svelte'
@@ -15,17 +15,24 @@
   import DocumentsModal from './lib/components/modals/DocumentsModal.svelte'
   import DocumentViewerModal from './lib/components/modals/DocumentViewerModal.svelte'
   import AddJobModal from './lib/components/modals/AddJobModal.svelte'
+  import FollowUpModal from './lib/components/modals/FollowUpModal.svelte'
   import SettingsModal from './lib/components/modals/SettingsModal.svelte'
 
   const d = dashboard
+  let showFollowUps = $state(false)
 
-  onMount(() => auth.init())
+  onMount(() => {
+    auth.init()
+    const timer = window.setInterval(() => { d.now = getNow() }, 60_000)
+    return () => clearInterval(timer)
+  })
 
   const userId = $derived(auth.user?.id)
   $effect(() => {
     const id = userId
     untrack(() => {
       d.reset()
+      showFollowUps = false
       if (id) d.load()
     })
     if (id) window.scrollTo({ top: 0, behavior: 'instant' })
@@ -38,7 +45,7 @@
 </script>
 
 {#if !auth.ready}
-  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--faint);font-size:14px">Loading…</div>
+  <div class="loading intro-loading" role="status">Loading…</div>
 {:else if !auth.session}
   <LoginPage
     error={auth.error}
@@ -53,54 +60,75 @@
     documentCount={d.documents.length}
     dark={d.dark}
     userEmail={auth.user?.email ?? ''}
-    onQuery={(v) => d.setQuery(v)}
+    onQuery={(v) => { showFollowUps = false; d.setQuery(v) }}
     onOpenDocuments={() => d.openModal('documents')}
     onOpenAddJob={() => d.openModal('addjob')}
     onToggleDark={() => d.toggleDark()}
     onSignOut={() => auth.signOut()}
   />
 
-  <main class="main">
-    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px">
-      <div>
-        <h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.7px;color:var(--ink)">Dashboard</h1>
-        <div style="margin-top:3px;font-size:13.5px;color:var(--faint)">{formatLongDate(d.now)}</div>
-      </div>
+  <main>
+    <div class="heading">
+      <h1>Dashboard</h1>
+      <span>{formatLongDate(d.now)}</span>
     </div>
-
-    {#if d.error}
-      <div style="background:#F8E1E1;color:#A5271C;border:1px solid #E9BcBc;border-radius:12px;padding:14px 16px;margin-bottom:20px;font-size:13.5px">
-        Couldn’t reach the database: {d.error}. Is Supabase running (<code>npm run db:start</code>)?
+    {#if d.error && !d.modal.type}
+      <div class="alert" role="alert">
+        {d.error}
+        <button class="btn" onclick={() => d.load()}>Retry</button>
       </div>
     {/if}
-
-    <StatsRow stats={d.stats} />
-
-    <FollowUps
-      hero={d.hero}
-      queue={d.queue}
-      dueCount={d.stats.due}
-      allCaughtUp={d.allCaughtUp}
-      onDone={(id) => d.doneFollowUp(id)}
-      onSnooze={(id) => d.snoozeFollowUp(id)}
-      onOpenJob={(jobId) => d.openModal('jd', jobId)}
-      onOpenSettings={() => d.openModal('settings')}
-    />
-
-    <ApplicationsList
-      jobs={d.decoratedJobs}
-      tabs={d.tabs}
-      filter={d.filter}
-      noResults={d.noResults}
-      onReset={() => { d.setQuery(''); d.setFilter('all') }}
-      onStatus={(id, status) => d.setStatus(id, status)}
-      onSelectFilter={(v) => d.setFilter(v)}
-      onViewJD={(id) => d.openModal('jd', id)}
-      onAttach={(id) => d.openModal('attach', id)}
-      onToggleEmail={(id) => d.toggleNotify(id, 'email')}
-      onToggleText={(id) => d.toggleNotify(id, 'text')}
-    />
+    {#if d.loading}
+      <div role="status" class="loading">Loading applications…</div>
+    {:else if !d.jobs.length && !d.error}
+      <div class="welcome">
+        <img src="/art/tour/room.webp" alt="" width="960" height="768" />
+        <div>
+          <h2>Your first application</h2>
+          <p>Add a job you’ve applied for, or save one you’re still considering. A company name is enough to get started.</p>
+          <button class="btn primary" onclick={() => d.openModal('addjob')}>Add your first job</button>
+        </div>
+      </div>
+    {:else if d.jobs.length}
+      <StatsRow stats={d.stats} />
+      <div class="switcher" role="group" aria-label="Dashboard view">
+        <button aria-pressed={!showFollowUps} aria-label="Show applications" onclick={() => showFollowUps = false}>Applications</button>
+        <button aria-pressed={showFollowUps} aria-label="Show follow-ups" onclick={() => showFollowUps = true}>Follow-ups ({d.stats.due})</button>
+      </div>
+      <div class="panels" class:showFollowUps>
+        <ApplicationsList
+          jobs={d.decoratedJobs}
+          tabs={d.tabs}
+          filter={d.filter}
+          noResults={d.noResults}
+          onReset={() => { d.setQuery(''); d.setFilter('all') }}
+          onStatus={(id, status) => d.setStatus(id, status)}
+          onSelectFilter={(v) => d.setFilter(v)}
+          onViewJD={(id) => d.openModal('jd', id)}
+          onAttach={(id) => d.openModal('attach', id)}
+          onToggleEmail={(id) => d.toggleNotify(id, 'email')}
+          onToggleText={(id) => d.toggleNotify(id, 'text')}
+        />
+        <FollowUps
+          hero={d.hero}
+          queue={d.queue}
+          dueCount={d.stats.due}
+          allCaughtUp={d.allCaughtUp}
+          onAdd={() => d.openModal('followup')}
+          onSaveNote={(id, detail) => d.updateFollowUpNote(id, detail)}
+          onDone={(id) => d.doneFollowUp(id)}
+          onSnooze={(id) => d.snoozeFollowUp(id)}
+          onOpenJob={(jobId) => d.openModal('jd', jobId)}
+          onOpenSettings={() => d.openModal('settings')}
+        />
+      </div>
+    {/if}
   </main>
+
+  {#if d.modal.type === 'followup'}
+    <FollowUpModal jobs={d.jobs} defaults={d.notif} now={d.now} saving={d.saving} error={d.error}
+      onAdd={(draft) => d.addFollowUp(draft)} onClose={() => d.closeModal()} />
+  {/if}
 
   {#if d.modal.type === 'jd' && d.decoratedModalJob}
     <JdModal
@@ -155,7 +183,7 @@
       draft={d.draftJob}
       statuses={STATUSES}
       onField={(field, value) => ((d.draftJob[field] as string) = value)}
-      onAdd={() => d.addJob()}
+      onAdd={() => { showFollowUps = false; d.addJob() }}
       onClose={() => d.closeModal()}
     />
   {/if}
@@ -178,14 +206,35 @@
 
 <style>
   .workspace { min-height: 100vh; background: var(--bg); color: var(--ink); --content: 1344px; --space: clamp(18px, 4vw, 52px); }
-  .main {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 26px 28px 60px;
+  .loading { min-height: 45vh; display: grid; place-items: center; color: var(--muted); }
+  .intro-loading { min-height: 100dvh; color: #fff7e9; background: #061025; }
+  main { max-width: var(--content); margin-inline: auto; padding: 36px var(--space) 80px; }
+  .heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 24px; margin-bottom: 22px; }
+  h1 { font: 530 46px/1 var(--serif); letter-spacing: -.05em; }
+  .heading span { color: var(--muted); font-size: 15px; }
+  .alert { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; }
+  .welcome { display: grid; grid-template-columns: 1fr 1fr; align-items: center; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: var(--surface); }
+  .welcome img { width: 100%; height: 100%; object-fit: cover; object-position: center 68%; }
+  .welcome div { padding: clamp(24px, 4vw, 62px); }
+  .welcome p { color: var(--muted); margin: 12px 0 22px; max-width: 42ch; }
+  main :global(h2) { font: 550 30px/1.15 var(--serif); letter-spacing: -.04em; }
+  .switcher { display: none; }
+  .panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(350px, 31%); gap: clamp(30px, 4vw, 60px); align-items: start; }
+  @media (max-width: 960px) {
+    .panels { grid-template-columns: minmax(0,1fr); }
+    .switcher { display: flex; padding: 4px; background: var(--chip); border-radius: 13px; margin-bottom: 16px; }
+    .switcher button { min-height: 44px; font-size: 14px; font-weight: 650; flex: 1; color: var(--muted); border-radius: 10px; }
+    .switcher [aria-pressed=true] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 4px #10373c14; }
+    .panels.showFollowUps > :global(section:first-child), .panels:not(.showFollowUps) > :global(section:last-child) { display: none; }
+    .panels:not(.showFollowUps) :global(#application-list) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
-  @media (max-width: 679px) {
-    .main {
-      padding: 18px 16px 44px;
-    }
+  @media (max-width: 680px) {
+    main { padding-top: 24px; }
+    .heading { margin-bottom: 18px; }
+    h1 { font-size: 37px; }
+    .heading span { font-size: 13px; }
+    .welcome { grid-template-columns: 1fr; }
+    .welcome img { aspect-ratio: 2; height: auto; }
+    main :global(h2) { font-size: 26px; }
   }
 </style>

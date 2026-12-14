@@ -37,7 +37,7 @@ export function decorateFollowUp(
     role,
     bucket,
     channelIcon: fu.channel === 'text' ? '💬' : '✉',
-    primaryLabel: fu.channel === 'text' ? 'Send text now' : 'Send email now',
+    primaryLabel: 'Mark done',
     whenText,
     whenShort: formatWhenShort(fu.dueAt, now),
     heroWhen: formatHeroWhen(fu.dueAt, now),

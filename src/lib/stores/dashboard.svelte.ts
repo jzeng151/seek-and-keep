@@ -5,13 +5,13 @@ import { buildTabs, computeStats } from '../logic/stats'
 import { decorateJob, filterJobs } from '../logic/jobs'
 import { decorateFollowUp, sortFollowUps } from '../logic/followups'
 import { validateDocumentFile, isPdfPath } from '../logic/documents'
-import { getNow } from '../logic/dates'
+import { getNow, snoozedUntil } from '../logic/dates'
 import * as jobsApi from '../data/jobs'
 import * as documentsApi from '../data/documents'
 import * as followUpsApi from '../data/followUps'
 import * as settingsApi from '../data/settings'
 
-export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | null
+export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | 'followup' | null
 
 /** Readable message from a thrown value. Supabase/PostgREST errors are plain
  * `{ message, ... }` objects (not Error instances), which stringify to "[object Object]". */
@@ -48,7 +48,7 @@ export class DashboardStore {
   draftDoc = $state<documentsApi.DocumentDraft>({ name: '', type: 'resume', role: '' })
   draftDocFile = $state<File | null>(null)
 
-  now = getNow()
+  now = $state(getNow())
   saving = $state(false)
   private sessionId = 0
 
@@ -57,9 +57,11 @@ export class DashboardStore {
   tabs = $derived(buildTabs(this.jobs))
 
   decoratedJobs = $derived.by(() =>
-    filterJobs(this.jobs, this.query, this.filter).map((j) =>
-      decorateJob(j, { documents: this.documents, theme: this.theme, config: this.config }),
-    ),
+    filterJobs(this.jobs, this.query, this.filter).map((job) => {
+      const first = this.decoratedFollowUps.find((item) => item.jobId === job.id)
+      const next = first ? { label: first.whenText, urgency: first.bucket } : null
+      return decorateJob({ ...job, next }, { documents: this.documents, theme: this.theme, config: this.config })
+    }),
   )
 
   noResults = $derived(this.decoratedJobs.length === 0)
@@ -281,13 +283,28 @@ export class DashboardStore {
   }
 
   // ---- follow-ups ---------------------------------------------------------
+  async addFollowUp(draft: followUpsApi.FollowUpDraft) {
+    const modal = this.modal
+    await this.save(() => followUpsApi.createFollowUp(draft), (item) => {
+      this.followUps = [...this.followUps, item]
+      if (modal === this.modal) this.closeModal()
+    })
+  }
+  async updateFollowUpNote(id: string, detail: string) {
+    const item = this.followUps.find((f) => f.id === id)
+    if (!item) return false
+    return this.save(() => followUpsApi.setFollowUpNote(id, detail), () => { item.detail = detail })
+  }
   doneFollowUp(id: string) {
     this.followUps = this.followUps.filter((f) => f.id !== id)
     this.persist(() => followUpsApi.deleteFollowUp(id))
   }
   snoozeFollowUp(id: string) {
-    // Same behaviour as done in the design (removed from the queue).
-    this.doneFollowUp(id)
+    const item = this.followUps.find((f) => f.id === id)
+    if (!item) return
+    const dueAt = snoozedUntil(item.dueAt, getNow())
+    item.dueAt = dueAt
+    this.persist(() => followUpsApi.rescheduleFollowUp(id, dueAt))
   }
   setFollowUpChannel(id: string, channel: Channel) {
     const fu = this.followUps.find((f) => f.id === id)
