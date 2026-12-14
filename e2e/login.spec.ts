@@ -5,6 +5,19 @@ import { test, expect } from '@playwright/test'
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test.describe('login', () => {
+  test('Google sign-in returns to the same site without carrying tour or query parameters', async ({ page }) => {
+    // Stop at the provider boundary. The PKCE verifier belongs to this origin.
+    await page.route('**/auth/v1/authorize?**', route => route.fulfill({ status: 204 }))
+    await page.goto('/?from=tour#signin')
+    const origin = new URL(page.url()).origin
+    const request = page.waitForRequest('**/auth/v1/authorize?**')
+    await page.getByRole('button', { name: 'Continue with Google' }).click()
+    const params = new URL((await request).url()).searchParams
+    expect(params.get('provider')).toBe('google')
+    expect(params.get('code_challenge_method')).toBe('s256')
+    expect(params.get('redirect_to')).toBe(`${origin}/`)
+  })
+
   test('mobile scrolling blends the scenes in place, including when a visitor stops halfway', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
