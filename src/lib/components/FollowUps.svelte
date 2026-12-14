@@ -21,9 +21,13 @@
     onAdd: () => void
     onSaveNote: (id: string, detail: string) => Promise<boolean>
   }
-  let { hero, queue, dueCount, allCaughtUp, onDone, onSnooze, onOpenJob, onOpenSettings, onAdd, onSaveNote }: Props = $props()
+  let { hero: liveHero, queue: liveQueue, dueCount, allCaughtUp, onDone, onSnooze, onOpenJob, onOpenSettings, onAdd, onSaveNote }: Props = $props()
   let expanded = $state<string | null>(null)
-  let editor = $state<{ id: string; text: string } | null>(null)
+  let editor = $state<{ id: string; text: string; hero: Props['hero']; queue: Props['queue'] } | null>(null)
+  // Keep the dialog's host mounted if a pending snooze rolls back. Show the
+  // latest order as soon as the draft closes, without moving the native dialog.
+  const hero = $derived(editor?.hero ?? liveHero)
+  const queue = $derived(editor?.queue ?? liveQueue)
   let saving = $state(false)
   let failed = $state(false)
 
@@ -52,7 +56,7 @@
   <div class="actions">
     <button class="btn primary" onclick={() => onDone(item.id)}><Check size={16} />{item.primaryLabel}</button>
     <button class="btn" onclick={() => onSnooze(item.id)}>Snooze 1 day</button>
-    <button class="link" aria-haspopup="dialog" onclick={() => editor = { id: item.id, text: item.detail }}>
+    <button class="link" aria-haspopup="dialog" onclick={() => editor = { id: item.id, text: item.detail, hero, queue }}>
       {item.detail ? 'Edit note' : 'Add note'}
     </button>
     <button class="link" onclick={() => onOpenJob(item.jobId)}>View job</button>

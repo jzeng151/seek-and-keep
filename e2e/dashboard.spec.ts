@@ -144,6 +144,30 @@ test.describe('Seek and Keep dashboard', () => {
     await expect(airtableRow.getByText('Résumé · Generalist PD')).toBeVisible()
   })
 
+  test('a failed stage change keeps an open conversation note draft', async ({ page }) => {
+    await gotoDashboard(page)
+    const stage = page.getByRole('combobox', { name: 'Status for Airtable Sr. Product Designer' })
+    const original = await stage.inputValue()
+    let rejectChange!: () => void
+    const pending = new Promise<void>((resolve) => { rejectChange = resolve })
+    await page.route('**/rest/v1/jobs?*', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.continue()
+      await pending
+      await route.abort('failed')
+    })
+
+    await stage.selectOption(original === 'Interview' ? 'Offer' : 'Interview')
+    await page.getByRole('button', { name: /^(Edit|Add) note$/ }).click()
+    const draft = page.getByRole('textbox', { name: 'Conversation note' })
+    await draft.fill('Ask about work hours')
+    rejectChange()
+    // The dashboard is inert behind the dialog until the draft is dismissed.
+    await expect(page.locator('main > [role="alert"]')).toBeAttached()
+    await expect(draft).toHaveValue('Ask about work hours')
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await expect(stage).toHaveValue(original)
+  })
+
   // ---- destructive flows last (they change seeded counts) -----------------
   test('adds a job and the total increments', async ({ page }) => {
     await gotoDashboard(page)

@@ -84,8 +84,9 @@ src/App.svelte Wires the store to the components
 supabase/      migrations (schema, per-user RLS, private storage) and local demo seed
 ```
 
-Application updates are optimistic and reload on error. New jobs, follow-ups, and documents
-are added only after the insert succeeds.
+Stage changes and snoozes appear immediately. The dashboard saves repeated changes in
+order and restores the last confirmed value on failure without closing an open note.
+New jobs, follow-ups, and documents are added only after the insert succeeds.
 
 ## Notes
 

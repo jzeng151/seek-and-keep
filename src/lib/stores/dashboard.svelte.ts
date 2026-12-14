@@ -13,6 +13,8 @@ import * as settingsApi from '../data/settings'
 
 export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | 'followup' | null
 
+type RowEdit = { apply: () => void; write: () => Promise<void> }
+
 /** Readable message from a thrown value. Supabase/PostgREST errors are plain
  * `{ message, ... }` objects (not Error instances), which stringify to "[object Object]". */
 function errText(e: unknown): string {
@@ -23,8 +25,7 @@ function errText(e: unknown): string {
 
 /**
  * Single source of truth for the dashboard. Holds server-synced collections plus
- * UI state, exposes derived display data, and persists every mutation to Supabase
- * (optimistic local update, reload on failure).
+ * UI state, exposes derived display data, and persists mutations to Supabase.
  */
 export class DashboardStore {
   jobs = $state<Job[]>([])
@@ -51,6 +52,7 @@ export class DashboardStore {
   now = $state(getNow())
   saving = $state(false)
   private sessionId = 0
+  private readonly pendingEdits = new Map<string, RowEdit[]>()
 
   theme = $derived(computeTheme(this.config.accent, this.dark))
   stats = $derived(computeStats(this.jobs, this.followUps.length))
@@ -110,6 +112,7 @@ export class DashboardStore {
   /** Clear all user data (on sign-out or account switch) so nothing leaks across sessions. */
   reset() {
     this.sessionId++
+    this.pendingEdits.clear()
     this.query = ''
     this.filter = 'all'
     this.saving = false
@@ -135,6 +138,37 @@ export class DashboardStore {
       await this.load() // resync after a failed optimistic update
       if (session === this.sessionId) this.error ??= errText(e)
     }
+  }
+
+  // Show every edit immediately, but send writes for the same field in order.
+  // Only a failed final edit rolls back, and only to the last confirmed value.
+  private async persistEdit(key: string, restore: () => void, edit: RowEdit) {
+    this.error = null
+    edit.apply()
+    const pending = this.pendingEdits.get(key)
+    if (pending) {
+      pending.push(edit)
+      return
+    }
+
+    const session = this.sessionId
+    const queue = [edit]
+    this.pendingEdits.set(key, queue)
+    while (queue.length) {
+      const current = queue[0]
+      try {
+        await current.write()
+        restore = current.apply
+      } catch (e) {
+        if (session === this.sessionId && queue.length === 1) {
+          restore()
+          this.error = errText(e)
+        }
+      }
+      if (session !== this.sessionId) return
+      queue.shift()
+    }
+    this.pendingEdits.delete(key)
   }
 
   // A failed save must leave the form and draft intact for retry.
@@ -183,10 +217,12 @@ export class DashboardStore {
   setStatus(jobId: string, status: Status) {
     const job = this.jobs.find((j) => j.id === jobId)
     if (!job || job.status === status) return
+    const previous = { status: job.status, updatedAt: job.updatedAt }
     const updatedAt = getNow().toISOString()
-    job.status = status
-    job.updatedAt = updatedAt
-    this.persist(() => jobsApi.setJobStatus(jobId, status, updatedAt))
+    this.persistEdit(`status:${jobId}`, () => Object.assign(job, previous), {
+      apply: () => Object.assign(job, { status, updatedAt }),
+      write: () => jobsApi.setJobStatus(jobId, status, updatedAt),
+    })
   }
 
   toggleNotify(jobId: string, channel: Channel) {
@@ -302,9 +338,12 @@ export class DashboardStore {
   snoozeFollowUp(id: string) {
     const item = this.followUps.find((f) => f.id === id)
     if (!item) return
-    const dueAt = snoozedUntil(item.dueAt, getNow())
-    item.dueAt = dueAt
-    this.persist(() => followUpsApi.rescheduleFollowUp(id, dueAt))
+    const previous = item.dueAt
+    const dueAt = snoozedUntil(previous, getNow())
+    this.persistEdit(`snooze:${id}`, () => { item.dueAt = previous }, {
+      apply: () => { item.dueAt = dueAt },
+      write: () => followUpsApi.rescheduleFollowUp(id, dueAt),
+    })
   }
   setFollowUpChannel(id: string, channel: Channel) {
     const fu = this.followUps.find((f) => f.id === id)
