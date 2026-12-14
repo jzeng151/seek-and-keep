@@ -18,6 +18,11 @@ function setup(props = {}) {
 }
 
 describe('AttachModal', () => {
+  it('announces attachment failures inside the dialog', () => {
+    setup({ error: 'Attachment failed' })
+    expect(screen.getByRole('alert')).toHaveTextContent('Attachment failed')
+  })
+
   it('marks the currently-attached résumé as pressed', () => {
     setup()
     expect(screen.getByRole('button', { name: /Design Systems Focus/, pressed: true })).toBeInTheDocument()

@@ -60,7 +60,7 @@ test.describe('Seek and Keep dashboard', () => {
       .click()
     const dialog = page.getByRole('dialog', { name: 'Job description' })
     await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText('About the role')
+    await expect(dialog).toContainText('No job description saved yet.')
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
   })
@@ -110,11 +110,18 @@ test.describe('Seek and Keep dashboard', () => {
     await dialog.getByLabel(/Attach a file/).setInputFiles('e2e/fixtures/sample.pdf')
     await dialog.getByRole('button', { name: 'Add' }).click()
     await expect(dialog.getByText('sample.pdf')).toBeVisible()
+    const picker = dialog.getByLabel(/Attach a file/)
+    await expect(picker).toHaveValue('')
+    await picker.setInputFiles('e2e/fixtures/sample.pdf')
     // View opens the in-app PDF viewer (iframe pointed at a signed URL).
-    await dialog.getByRole('button', { name: 'View file for Uploaded Résumé' }).click()
+    const view = dialog.getByRole('button', { name: 'View file for Uploaded Résumé' })
+    await view.click()
     const viewer = page.getByRole('dialog', { name: 'sample.pdf' })
     await expect(viewer).toBeVisible()
     await expect(viewer.locator('iframe')).toHaveAttribute('src', /\/storage\/v1\/object\/sign\/documents\//)
+    await viewer.getByRole('button', { name: 'Close document viewer' }).click()
+    await expect(view).toBeFocused()
+    await expect(picker).toHaveValue(/sample\.pdf$/)
   })
 
   test('attaches a résumé document to a job', async ({ page }) => {

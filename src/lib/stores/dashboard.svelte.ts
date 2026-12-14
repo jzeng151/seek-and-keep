@@ -11,7 +11,7 @@ import * as documentsApi from '../data/documents'
 import * as followUpsApi from '../data/followUps'
 import * as settingsApi from '../data/settings'
 
-export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | 'viewer' | null
+export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | null
 
 /** Readable message from a thrown value. Supabase/PostgREST errors are plain
  * `{ message, ... }` objects (not Error instances), which stringify to "[object Object]". */
@@ -49,6 +49,8 @@ export class DashboardStore {
   draftDocFile = $state<File | null>(null)
 
   now = getNow()
+  saving = $state(false)
+  private sessionId = 0
 
   theme = $derived(computeTheme(this.config.accent, this.dark))
   stats = $derived(computeStats(this.jobs, this.followUps.length))
@@ -81,6 +83,7 @@ export class DashboardStore {
 
   // ---- lifecycle ----------------------------------------------------------
   async load() {
+    const session = this.sessionId
     this.loading = true
     this.error = null
     try {
@@ -90,19 +93,27 @@ export class DashboardStore {
         followUpsApi.listFollowUps(),
         settingsApi.getSettings(),
       ])
+      if (session !== this.sessionId) return
       this.jobs = jobs
       this.documents = documents
       this.followUps = followUps
       this.notif = notif
     } catch (e) {
-      this.error = errText(e)
+      if (session === this.sessionId) this.error = errText(e)
     } finally {
-      this.loading = false
+      if (session === this.sessionId) this.loading = false
     }
   }
 
   /** Clear all user data (on sign-out or account switch) so nothing leaks across sessions. */
   reset() {
+    this.sessionId++
+    this.query = ''
+    this.filter = 'all'
+    this.saving = false
+    this.draftJob = { company: '', role: '', salary: '', location: '', status: 'Applied', jd: '' }
+    this.draftDoc = { name: '', type: 'resume', role: '' }
+    this.draftDocFile = null
     this.jobs = []
     this.documents = []
     this.followUps = []
@@ -113,11 +124,33 @@ export class DashboardStore {
   }
 
   private async persist(fn: () => Promise<unknown>) {
+    const session = this.sessionId
+    this.error = null
     try {
       await fn()
     } catch (e) {
-      this.error = errText(e)
+      if (session !== this.sessionId) return
       await this.load() // resync after a failed optimistic update
+      if (session === this.sessionId) this.error ??= errText(e)
+    }
+  }
+
+  // A failed save must leave the form and draft intact for retry.
+  private async save<T>(write: () => Promise<T>, accept: (value: T) => void) {
+    if (this.saving) return false
+    const session = this.sessionId
+    this.saving = true
+    this.error = null
+    try {
+      const value = await write()
+      if (session !== this.sessionId) return false
+      accept(value)
+      return true
+    } catch (e) {
+      if (session === this.sessionId) this.error = errText(e)
+      return false
+    } finally {
+      if (session === this.sessionId) this.saving = false
     }
   }
 
@@ -135,7 +168,13 @@ export class DashboardStore {
     this.modal = { type, jobId }
   }
   closeModal() {
+    if (this.modal.type === 'documents') this.draftDocFile = null
     this.modal = { type: null, jobId: null }
+    this.closeViewer()
+  }
+  closeViewer() {
+    this.viewerUrl = null
+    this.viewerName = ''
   }
 
   // ---- jobs ---------------------------------------------------------------
@@ -155,13 +194,11 @@ export class DashboardStore {
     this.persist(() => jobsApi.setJobDoc(jobId, kind, documentId))
   }
 
-  /** Save the job-description text (empty string clears it back to the fallback). */
-  updateJd(jobId: string, text: string) {
+  async updateJd(jobId: string, text: string) {
     const job = this.jobs.find((j) => j.id === jobId)
-    if (!job) return
+    if (!job) return false
     const value = text.trim() ? text : null
-    job.jd = value
-    this.persist(() => jobsApi.setJobJd(jobId, value))
+    return this.save(() => jobsApi.setJobJd(jobId, value), () => { job.jd = value })
   }
 
   async addJob() {
@@ -188,12 +225,11 @@ export class DashboardStore {
       }
     }
     const draft = { ...this.draftDoc }
-    await this.persist(async () => {
-      const doc = await documentsApi.createDocument(draft, file ?? undefined)
+    await this.save(() => documentsApi.createDocument(draft, file ?? undefined), (doc) => {
       this.documents = [...this.documents, doc]
+      this.draftDoc = { name: '', type: draft.type, role: '' }
+      this.draftDocFile = null
     })
-    this.draftDoc = { name: '', type: draft.type, role: '' }
-    this.draftDocFile = null
   }
 
   removeDocument(id: string) {
@@ -217,17 +253,20 @@ export class DashboardStore {
    * rendering is unreliable) opens in a new tab.
    */
   async openDocument(filePath: string, fileName = '') {
+    const origin = this.modal
+    this.error = null
     try {
       const url = await documentsApi.signedUrl(filePath)
+      if (origin !== this.modal) return
       if (isPdfPath(filePath) && window.innerWidth >= 680) {
+        // Keep the invoking dialog mounted so its drafts and native file picker survive.
         this.viewerUrl = url
         this.viewerName = fileName
-        this.openModal('viewer')
       } else {
-        window.open(url, '_blank')
+        window.open(url, '_blank', 'noopener')
       }
     } catch (e) {
-      this.error = errText(e)
+      if (origin === this.modal) this.error = errText(e)
     }
   }
 

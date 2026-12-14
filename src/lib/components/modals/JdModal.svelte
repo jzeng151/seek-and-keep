@@ -1,16 +1,18 @@
 <script lang="ts">
   import type { DecoratedJob } from '../../logic/jobs'
   import Modal from '../Modal.svelte'
-  import { PRIMARY_BTN, GHOST_BTN } from '../../styles'
+  import DialogHeader from '../DialogHeader.svelte'
 
   interface Props {
     job: DecoratedJob
+    error?: string | null
+    saving?: boolean
     onClose: () => void
     onAttach: () => void
     onView: (filePath: string, fileName: string) => void
-    onSaveJd: (text: string) => void
+    onSaveJd: (text: string) => Promise<boolean>
   }
-  let { job, onClose, onAttach, onView, onSaveJd }: Props = $props()
+  let { job, error, saving, onClose, onAttach, onView, onSaveJd }: Props = $props()
 
   let editing = $state(false)
   let text = $state('')
@@ -19,71 +21,58 @@
     text = job.jdRaw
     editing = true
   }
-  function save() {
-    onSaveJd(text)
-    editing = false
+  async function save() {
+    if (await onSaveJd(text)) editing = false
   }
   function cancel() {
     editing = false
   }
 
-  const smallBtn = 'height:32px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:700'
 </script>
 
-<Modal label="Job description" width={640} {onClose}>
-  <div style="padding:22px 26px;border-bottom:1px solid var(--hairline);display:flex;align-items:flex-start;gap:14px">
-    <div
-      aria-hidden="true"
-      style="width:44px;height:44px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--muted);background:var(--chip);border:1px solid var(--border)"
-    >
-      {job.initials}
+<Modal label="Job description" width={620} {onClose}>
+  <DialogHeader title={job.role === '—' ? job.company : job.role} subtitle="{job.company} · {job.metaLine}" closeLabel="Close job description" {onClose} />
+  <div class="dialog-body">
+    <div class="line">
+      <span class="status" style={job.statusStyle}>{job.statusLabel}</span>
+      {#if editing}
+        <button class="btn" disabled={saving} onclick={cancel}>Cancel</button>
+        <button class="btn primary" disabled={saving} onclick={save}>{saving ? 'Saving…' : 'Save'}</button>
+      {:else}
+        <button class="btn" onclick={startEdit}>Edit description</button>
+      {/if}
     </div>
-    <div style="flex:1">
-      <div style="font-size:18px;font-weight:700;letter-spacing:-.3px;color:var(--ink)">{job.role}</div>
-      <div style="font-size:13px;color:var(--faint);margin-top:2px">{job.company} · {job.metaLine}</div>
-    </div>
-    <span style="font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;{job.statusStyle}">{job.statusLabel}</span>
-    <button
-      onclick={onClose}
-      aria-label="Close job description"
-      style="font-size:20px;color:var(--muted);line-height:1;margin-left:4px;width:32px;height:32px"
-      ><span aria-hidden="true">✕</span></button
-    >
-  </div>
-
-  <div style="padding:14px 26px 0;display:flex;align-items:center;justify-content:flex-end;gap:8px">
+    {#if error}<div class="alert" role="alert">{error}</div>{/if}
     {#if editing}
-      <button onclick={cancel} style="{smallBtn};{GHOST_BTN}">Cancel</button>
-      <button onclick={save} style="{smallBtn};{PRIMARY_BTN}">Save</button>
+      <label class="field">Job description<textarea readonly={saving} rows="9" bind:value={text} placeholder="Paste or write the job description…"></textarea></label>
     {:else}
-      <button onclick={startEdit} style="{smallBtn};{GHOST_BTN}">Edit description</button>
+      <p>{job.jdFull}</p>
     {/if}
-  </div>
-
-  {#if editing}
-    <div style="padding:12px 26px 22px">
-      <textarea
-        bind:value={text}
-        aria-label="Job description"
-        placeholder="Paste or write the job description…"
-        style="width:100%;min-height:260px;resize:vertical;padding:12px 14px;border:1px solid var(--border-2);border-radius:10px;outline:none;background:var(--surface);color:var(--ink);font-size:14px;line-height:1.7;font-family:inherit"
-      ></textarea>
+    <div class="files">
+      <h3 class="subheading">Documents</h3>
+      <div class="line">
+        {job.resumeChipLabel}
+        {#if job.resumeFilePath}
+          <button class="btn" onclick={() => onView(job.resumeFilePath!, job.resumeFileName ?? '')} aria-label="View résumé file">View</button>
+        {/if}
+      </div>
+      <div class="line">
+        {job.coverChipLabel}
+        {#if job.coverFilePath}
+          <button class="btn" onclick={() => onView(job.coverFilePath!, job.coverFileName ?? '')} aria-label="View cover letter file">View</button>
+        {/if}
+      </div>
     </div>
-  {:else}
-    <div style="padding:12px 26px 22px;overflow:auto;font-size:14px;line-height:1.72;color:var(--ink-2);white-space:pre-line">{job.jdFull}</div>
-  {/if}
-
-  <div style="padding:16px 26px;border-top:1px solid var(--hairline);display:flex;align-items:center;gap:10px;background:var(--surface-2);flex-wrap:wrap">
-    <span style="font-size:12.5px;color:var(--faint)">Docs:</span>
-    <span style="font-size:12.5px;font-weight:600;color:var(--ink-2)">{job.resumeChipLabel}</span>
-    {#if job.resumeFilePath}
-      <button onclick={() => onView(job.resumeFilePath!, job.resumeFileName ?? '')} aria-label="View résumé file" style="font-size:12.5px;font-weight:700;color:var(--link)">View</button>
-    {/if}
-    <span aria-hidden="true" style="color:var(--border-2)">·</span>
-    <span style="font-size:12.5px;font-weight:600;color:var(--ink-2)">{job.coverChipLabel}</span>
-    {#if job.coverFilePath}
-      <button onclick={() => onView(job.coverFilePath!, job.coverFileName ?? '')} aria-label="View cover letter file" style="font-size:12.5px;font-weight:700;color:var(--link)">View</button>
-    {/if}
-    <button onclick={onAttach} style="margin-left:auto;font-size:12.5px;font-weight:700;color:var(--link)">Attach documents ›</button>
   </div>
+  {#if !editing}
+    <div class="dialog-actions"><button class="btn primary" onclick={onAttach}>Attach documents</button></div>
+  {/if}
 </Modal>
+
+<style>
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+  .status { margin-right: auto; font-size: 13px; border-radius: 18px; padding: 5px 12px; font-weight: 650; }
+  p { line-height: 1.7; font-size: 15px; color: var(--ink-2); white-space: pre-wrap; }
+  .files { padding-top: 18px; border-top: 1px solid var(--hairline); }
+  .files .line { justify-content: space-between; color: var(--muted); min-height: 32px; }
+</style>

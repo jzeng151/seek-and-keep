@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { dashboard } from './lib/stores/dashboard.svelte'
   import { auth } from './lib/stores/auth.svelte'
   import { themeVars } from './lib/logic/theme'
@@ -21,10 +21,14 @@
 
   onMount(() => auth.init())
 
-  // Load the signed-in user's data; clear everything on sign-out / account switch.
+  const userId = $derived(auth.user?.id)
   $effect(() => {
-    if (auth.user) d.load()
-    else d.reset()
+    const id = userId
+    untrack(() => {
+      d.reset()
+      if (id) d.load()
+    })
+    if (id) window.scrollTo({ top: 0, behavior: 'instant' })
   })
 
   const resumes = $derived(d.documents.filter((t) => t.type === 'resume'))
@@ -99,15 +103,17 @@
   {#if d.modal.type === 'jd' && d.decoratedModalJob}
     <JdModal
       job={d.decoratedModalJob}
+      error={d.error} saving={d.saving}
       onClose={() => d.closeModal()}
       onAttach={() => d.openModal('attach', d.modal.jobId)}
       onView={(path, name) => d.openDocument(path, name)}
-      onSaveJd={(text) => d.modal.jobId && d.updateJd(d.modal.jobId, text)}
+      onSaveJd={async (text) => d.modal.jobId ? d.updateJd(d.modal.jobId, text) : false}
     />
   {/if}
 
   {#if d.modal.type === 'attach' && d.modalJob}
     <AttachModal
+      error={d.error}
       company={d.modalJob.company}
       role={d.modalJob.role}
       {resumes}
@@ -124,6 +130,7 @@
     <DocumentsModal
       resumes={resumeRows}
       covers={coverRows}
+      error={d.error} saving={d.saving}
       draft={d.draftDoc}
       onName={(v) => (d.draftDoc.name = v)}
       onType={(v) => (d.draftDoc.type = v)}
@@ -136,8 +143,8 @@
     />
   {/if}
 
-  {#if d.modal.type === 'viewer' && d.viewerUrl}
-    <DocumentViewerModal url={d.viewerUrl} name={d.viewerName} onClose={() => d.closeModal()} />
+  {#if d.viewerUrl}
+    <DocumentViewerModal url={d.viewerUrl} name={d.viewerName} onClose={() => d.closeViewer()} />
   {/if}
 
   {#if d.modal.type === 'addjob'}

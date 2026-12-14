@@ -66,6 +66,15 @@ export default async function globalSetup() {
   }
   if (!ok) throw new Error(`e2e global-setup sign-in failed after retries: ${lastErr}`)
 
+  // After reset, GoTrue can issue a session before PostgREST accepts it.
+  // Wait for the authenticated data path rather than racing the first page load.
+  for (let attempt = 0; ; attempt++) {
+    const { error } = await supabase.from('jobs').select('id').limit(1)
+    if (!error) break
+    if (attempt >= 9) throw new Error(`Dashboard not ready: ${error.message}`)
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+
   mkdirSync('e2e/.auth', { recursive: true })
   writeFileSync(
     STATE_PATH,

@@ -19,7 +19,7 @@ describe('JdModal', () => {
     expect(screen.getByRole('dialog', { name: 'Job description' })).toBeInTheDocument()
     expect(screen.getByText('Sr. Product Designer')).toBeInTheDocument()
     expect(screen.getByText('Offer')).toBeInTheDocument()
-    expect(screen.getByText(/About the role/)).toBeInTheDocument()
+    expect(screen.getByText('No job description saved yet.')).toBeInTheDocument()
   })
 
   it('opens the attach flow and closes', async () => {
@@ -47,7 +47,7 @@ describe('JdModal', () => {
     const h = setup()
     await fireEvent.click(screen.getByRole('button', { name: 'Edit description' }))
     const box = screen.getByRole('textbox', { name: 'Job description' }) as HTMLTextAreaElement
-    // starts blank because the job has no stored JD (only generated boilerplate)
+    // starts blank because the job has no stored JD
     expect(box.value).toBe('')
     await fireEvent.input(box, { target: { value: 'Real JD text' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -59,6 +59,15 @@ describe('JdModal', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Edit description' }))
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(h.onSaveJd).not.toHaveBeenCalled()
-    expect(screen.getByText(/About the role/)).toBeInTheDocument()
+    expect(screen.getByText('No job description saved yet.')).toBeInTheDocument()
+  })
+
+  it('keeps the draft editable on a failed save and shows the error inside the dialog', async () => {
+    setup({ error: 'Unable to save', onSaveJd: async () => false })
+    await fireEvent.click(screen.getByRole('button', { name: 'Edit description' }))
+    await fireEvent.input(screen.getByRole('textbox'), { target: { value: 'My draft' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to save')
+    expect(screen.getByRole('textbox')).toHaveValue('My draft')
   })
 })

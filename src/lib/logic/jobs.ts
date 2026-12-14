@@ -17,26 +17,8 @@ export function companyInitials(company: string): string {
   return (company || '').slice(0, 2).toUpperCase()
 }
 
-/** Fallback job-description text when a job has no stored JD (design's jdFor). */
-export function jdFor(job: Pick<Job, 'company' | 'role' | 'salary' | 'location' | 'jd'>): string {
-  if (job.jd) return job.jd
-  return `About the role
-${job.company} is hiring a ${job.role} to help shape products used by millions. You'll work end-to-end with product, engineering, and research from early concept through launch.
-
-What you'll do
-•  Own design for core product areas, from flows to final UI
-•  Turn ambiguous problems into clear, shippable experiences
-•  Contribute to and extend the design system
-•  Partner with research to validate and iterate on direction
-
-What we're looking for
-•  5+ years designing consumer or B2B software
-•  A portfolio that shows craft and systems thinking
-•  Fluency in Figma and modern prototyping tools
-•  Strong written and verbal communication
-
-Compensation & location
-${job.salary} · ${job.location}`
+export function jdFor(job: Pick<Job, 'jd'>): string {
+  return job.jd || 'No job description saved yet.'
 }
 
 /** Filter jobs by status tab + free-text query (company/role/location). */
@@ -110,7 +92,7 @@ export function decorateJob(job: Job, deps: DecorateDeps): DecoratedJob {
   const contacts = job.contacts || []
 
   const meta = [config.showSalary ? job.salary : null, job.location, `Updated ${formatUpdated(job.updatedAt)}`]
-    .filter(Boolean)
+    .filter((value) => value && value !== '—')
     .join('   ·   ')
 
   const cLabel = contacts.length

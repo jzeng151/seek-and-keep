@@ -40,12 +40,14 @@ describe('DocumentsModal', () => {
   it('removes a document', async () => {
     const h = setup()
     await fireEvent.click(screen.getByRole('button', { name: 'Delete résumé Senior Product Designer' }))
+    expect(h.onRemove).not.toHaveBeenCalled()
+    await fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
     expect(h.onRemove).toHaveBeenCalledWith('r1')
   })
 
   it('adds a valid file', async () => {
     const user = userEvent.setup()
-    const h = setup()
+    const h = setup({ draft: { ...draft, name: 'New PD' } })
     await user.upload(fileInput(), new File(['x'], 'resume.pdf', { type: 'application/pdf' }))
     expect(h.onFile).toHaveBeenCalledWith(expect.any(File))
     await fireEvent.click(screen.getByRole('button', { name: 'Add' }))
