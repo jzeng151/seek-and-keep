@@ -1,7 +1,7 @@
 export const chapters = [
   {
     id: 'jobs', links: ['jobs'], optionTarget: 'throw', artTarget: 'throw',
-    name: 'Jobs', icon: 'send', title: ['Keep track of', 'where you apply'],
+    name: 'Jobs', icon: 'send', title: ['Keep track of', 'where you apply.'],
     text: 'Seek and Keep is a private job tracker. See what you sent with each application and when to follow up.',
     next: 'How it works', option: 'Throw a plane', symbol: 'send', action: 'Throw a paper plane',
     description: 'A paper plane disappears into a dark sky. A copy lands in the tracker.',

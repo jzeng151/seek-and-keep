@@ -51,7 +51,7 @@ test.describe('login', () => {
   test('both registration buttons open the account form without losing the current scene', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Keep track of where you apply')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Keep track of where you apply.')
     const signup = page.getByRole('button', { name: 'Sign up', exact: true })
     for (const step of ['Jobs', 'Progress']) {
       await page.getByRole('button', { name: step, exact: true }).click()

@@ -17,7 +17,7 @@ it('opens the existing registration dialog from a sign-up link and consumes only
 it('lets visitors explore the five scenes before they choose to register', async () => {
   render(LandingPage)
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Keep track of where you apply')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Keep track of where you apply.')
   const steps = screen.getByRole('navigation', { name: 'Tracker features' })
   expect(steps.querySelectorAll('button')).toHaveLength(5)
   await fireEvent.click(screen.getByRole('button', { name: 'How it works' }))
