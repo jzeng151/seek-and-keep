@@ -26,7 +26,7 @@
     border-radius: 18px;
     margin-bottom: 28px;
   }
-  .grid > div { padding: 0 9px 0 clamp(12px, 1.45vw, 25px); border-left: 1px solid var(--hairline); }
+  .grid > div { padding: 0 9px 0 14px; border-left: 1px solid var(--hairline); }
   .grid > div:first-child { border: none; }
   strong { display: block; font: 500 1.875rem/1.1 var(--serif); font-variant-numeric: tabular-nums; }
   .grid > div:first-child strong { color: var(--rust); }

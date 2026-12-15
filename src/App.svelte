@@ -201,7 +201,14 @@
 {/if}
 
 <style>
-  .workspace { min-height: 100vh; background: var(--bg); color: var(--ink); --content: 88rem; --space: clamp(16px, 4vw, 52px); }
+  .workspace {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    /* The toolbar and main share a 72rem working area, plus the same gutters. */
+    --space: max(16px, 4vw, 30vw - 18rem);
+    --content: calc(72rem + 2 * var(--space));
+  }
   .loading { min-height: 45vh; display: grid; place-items: center; color: var(--muted); }
   .intro-loading { min-height: 100dvh; color: #ede6d9; background: #142338; }
   main { max-width: var(--content); margin-inline: auto; padding: 28px var(--space) 80px; }
@@ -213,7 +220,7 @@
   .welcome p { color: var(--muted); margin: 12px auto 22px; max-width: 42ch; }
   main :global(h2) { font: var(--section-title); letter-spacing: -.013em; }
   .switcher { display: none; }
-  .panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(350px, 31%); gap: clamp(30px, 4vw, 60px); align-items: start; }
+  .panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(350px, 31%); gap: clamp(30px, 3vw, 44px); align-items: start; }
   @media (max-width: 960px) {
     .panels { grid-template-columns: minmax(0,1fr); }
     .switcher { display: flex; padding: 4px; background: var(--chip); border-radius: 13px; margin-bottom: 16px; }

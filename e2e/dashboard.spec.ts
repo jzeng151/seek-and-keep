@@ -92,6 +92,23 @@ test.describe('Seek and Keep dashboard', () => {
     expect(illustrations).toEqual([])
   })
 
+  test('desktop dashboard keeps the toolbar and application summary aligned and inset', async ({ page }) => {
+    await gotoDashboard(page)
+    await page.evaluate(() => document.fonts.ready)
+    const summary = page.getByRole('list', { name: 'Application summary' })
+    const account = page.getByRole('button', { name: 'Account menu' })
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      const frame = (await summary.boundingBox())!
+      const available = await page.evaluate(() => document.documentElement.clientWidth)
+      expect(frame.x).toBeGreaterThanOrEqual(available * .07)
+      expect(frame.width).toBeLessThanOrEqual(1152)
+      expect(frame.x * 2 + frame.width).toBeCloseTo(available, 0)
+      const avatar = (await account.boundingBox())!
+      expect(avatar.x + avatar.width).toBeCloseTo(frame.x + frame.width, 0)
+    }
+  })
+
   test('small screens keep account, search and job actions usable with wider text', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
     await gotoDashboard(page)
