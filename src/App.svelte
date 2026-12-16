@@ -19,6 +19,7 @@
   import FollowUpModal from './lib/components/modals/FollowUpModal.svelte'
   import SettingsModal from './lib/components/modals/SettingsModal.svelte'
   import ExperienceModal from './lib/components/experience/ExperienceModal.svelte'
+  import TailorModal from './lib/components/experience/TailorModal.svelte'
   import Library from '@lucide/svelte/icons/library'
 
   const d = dashboard
@@ -107,6 +108,7 @@
           onStatus={(id, status) => d.setStatus(id, status)}
           onSelectFilter={(v) => d.setFilter(v)}
           onViewJD={(id) => d.openModal('jd', id)}
+          onTailor={(id) => d.openModal('experience', id)}
           onAttach={(id) => d.openModal('attach', id)}
           onToggleEmail={(id) => d.toggleNotify(id, 'email')}
           onToggleText={(id) => d.toggleNotify(id, 'text')}
@@ -128,9 +130,13 @@
   </main>
 
   {#if d.modal.type === 'experience' && userId}
-    {#key userId}
+    {#key `${userId}:${d.modal.jobId}`}
       {@const store = new ExperienceStore(userId)}
-      <ExperienceModal {store} onClose={() => d.closeModal()} />
+      {#if d.modalJob}
+        <TailorModal {store} job={d.modalJob} onClose={() => d.closeModal()} />
+      {:else}
+        <ExperienceModal {store} onClose={() => d.closeModal()} />
+      {/if}
     {/key}
   {/if}
 
@@ -145,6 +151,7 @@
       error={d.error} saving={d.saving}
       onClose={() => d.closeModal()}
       onAttach={() => d.openModal('attach', d.modal.jobId)}
+      onTailor={() => d.openModal('experience', d.modal.jobId)}
       onView={(path, name) => d.openDocument(path, name)}
       onSaveJd={async (text) => d.modal.jobId ? d.updateJd(d.modal.jobId, text) : false}
     />

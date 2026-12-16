@@ -14,11 +14,12 @@
     onStatus: (id: string, status: Status) => void
     onReset?: () => void
     onViewJD: (id: string) => void
+    onTailor: (id: string) => void
     onAttach: (id: string) => void
     onToggleEmail: (id: string) => void
     onToggleText: (id: string) => void
   }
-  let { jobs, tabs, filter, noResults, onSelectFilter, onStatus, onReset, onViewJD, onAttach, onToggleEmail, onToggleText }: Props =
+  let { jobs, tabs, filter, noResults, onSelectFilter, onStatus, onReset, onViewJD, onTailor, onAttach, onToggleEmail, onToggleText }: Props =
     $props()
 </script>
 
@@ -35,6 +36,7 @@
       <div role="list">
         {#each jobs as job (job.id)}
           <JobRow {job} onStatus={(status) => onStatus(job.id, status)}
+            onTailor={() => onTailor(job.id)}
             onViewJD={() => onViewJD(job.id)} onAttach={() => onAttach(job.id)}
             onToggleEmail={() => onToggleEmail(job.id)} onToggleText={() => onToggleText(job.id)} />
         {/each}

@@ -9,10 +9,11 @@
     saving?: boolean
     onClose: () => void
     onAttach: () => void
+    onTailor: () => void
     onView: (filePath: string, fileName: string) => void
     onSaveJd: (text: string) => Promise<boolean>
   }
-  let { job, error, saving, onClose, onAttach, onView, onSaveJd }: Props = $props()
+  let { job, error, saving, onClose, onAttach, onTailor, onView, onSaveJd }: Props = $props()
 
   let editing = $state(false)
   let text = $state('')
@@ -65,7 +66,10 @@
     </div>
   </div>
   {#if !editing}
-    <div class="dialog-actions"><button class="btn primary" onclick={onAttach}>Attach documents</button></div>
+    <div class="dialog-actions">
+      <button class="btn" onclick={onAttach}>Attach documents</button>
+      <button class="btn primary" onclick={onTailor}>Tailor résumé</button>
+    </div>
   {/if}
 </Modal>
 
