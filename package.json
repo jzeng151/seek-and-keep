@@ -41,6 +41,8 @@
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
     "@lucide/svelte": "^1.90.0",
-    "@supabase/supabase-js": "^2.110.1"
+    "@supabase/supabase-js": "^2.110.1",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438"
   }
 }

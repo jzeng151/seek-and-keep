@@ -27,6 +27,38 @@ test('an experience and its bullets survive reopening the library', async ({ pag
   await expect(entry).toHaveCount(0)
 })
 
+test('review a PDF locally and save only corrected experiences', async ({ page, context }) => {
+  const source = await context.newPage()
+  await source.setContent('<h1>Experience</h1><h2>Clinic coordinator</h2><p>• Scheduled visits.</p><p>• Filed records.</p><h2>Volunteer</h2><p>• Packed meals.</p>')
+  const buffer = await source.pdf()
+  await source.close()
+  const writes: string[] = []
+  page.on('request', request => {
+    if (request.method() === 'POST' && /experiences|storage\/v1/.test(request.url())) writes.push(request.url())
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Experience library' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Import résumé' }).click({ timeout: 4000 })
+  await dialog.getByLabel('Résumé file').setInputFiles({ name: 'sample.pdf', mimeType: 'application/pdf', buffer })
+  await expect(dialog.getByLabel('Résumé text')).toHaveValue(/Scheduled visits/, { timeout: 10000 })
+  await dialog.getByRole('button', { name: 'Review experiences' }).click()
+  await expect(dialog.getByLabel('Experience title')).toHaveCount(2)
+  await expect(dialog.getByLabel('Experience title').first()).toHaveValue('Clinic coordinator')
+  const remove = dialog.getByRole('button', { name: 'Remove bullet 1' }).first()
+  expect(await remove.evaluate(el => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    return range.getClientRects().length
+  })).toBe(1)
+  await dialog.getByRole('button', { name: 'Remove experience 2' }).click()
+  await dialog.getByLabel('Bullet 1', { exact: true }).fill('Scheduled clinic visits.')
+  expect(writes).toEqual([])
+  await dialog.getByRole('button', { name: 'Save experience' }).click()
+  await expect(dialog.getByRole('article').filter({ hasText: 'Clinic coordinator' })).toContainText('Scheduled clinic visits.')
+  expect(writes).toHaveLength(1)
+})
+
 test('a lost save response can be retried without duplicating an imported experience', async ({ page }) => {
   const title = `Volunteer ${crypto.randomUUID().slice(0, 8)}`
   await page.goto('/')

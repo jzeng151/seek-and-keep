@@ -22,7 +22,10 @@ Access uses a short-lived signed URL. Open a job to edit its description or atta
 ### Tailoring a résumé
 
 - Open **Experience library** on the dashboard to add accomplishments and optional comma-separated
-  skill tags. Paste your résumé into **Import résumé** and review the bullet groups before saving.
+  skill tags. **Import résumé** accepts pasted text, a text-based PDF or a DOCX (max 5 MB). The
+  browser reads the file locally; this is separate from uploading a file to Documents. Review the
+  text, headings and bullet groups before saving. Multi-column layouts and custom list styles may
+  need corrections. There is no OCR: paste the text for scans.
 
 **Auth:** the dashboard requires sign-in (Google OAuth + email/password via Supabase
 Auth). Data is **per-user isolated** — every table carries a `user_id` and RLS scopes all
@@ -32,7 +35,7 @@ gets its own private jobs, documents, follow-ups, and settings.
 
 ## Prerequisites
 
-- Node 20+ and npm
+- Node 22.13+ or 24+ and npm (PDF.js requires a recent Node release)
 - Docker (for the local Supabase stack)
 
 ## Setup
