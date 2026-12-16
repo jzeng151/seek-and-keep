@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { dashboard } from './lib/stores/dashboard.svelte'
+  import { ExperienceStore } from './lib/stores/experience.svelte'
   import { auth } from './lib/stores/auth.svelte'
   import { themeVars } from './lib/logic/theme'
   import { getNow, formatLongDate } from './lib/logic/dates'
@@ -17,6 +18,8 @@
   import AddJobModal from './lib/components/modals/AddJobModal.svelte'
   import FollowUpModal from './lib/components/modals/FollowUpModal.svelte'
   import SettingsModal from './lib/components/modals/SettingsModal.svelte'
+  import ExperienceModal from './lib/components/experience/ExperienceModal.svelte'
+  import Library from '@lucide/svelte/icons/library'
 
   const d = dashboard
   let showFollowUps = $state(false)
@@ -69,7 +72,10 @@
   <main>
     <div class="heading">
       <h1>Dashboard</h1>
-      <span>{formatLongDate(d.now)}</span>
+      <div class="heading-actions">
+        <span>{formatLongDate(d.now)}</span>
+        <button class="btn" onclick={() => d.openModal('experience')}><Library size={18} /> Experience library</button>
+      </div>
     </div>
     {#if d.error && !d.modal.type}
       <div class="alert" role="alert">
@@ -120,6 +126,13 @@
       </div>
     {/if}
   </main>
+
+  {#if d.modal.type === 'experience' && userId}
+    {#key userId}
+      {@const store = new ExperienceStore(userId)}
+      <ExperienceModal {store} onClose={() => d.closeModal()} />
+    {/key}
+  {/if}
 
   {#if d.modal.type === 'followup'}
     <FollowUpModal jobs={d.jobs} defaults={d.notif} now={d.now} saving={d.saving} error={d.error}
@@ -215,6 +228,7 @@
   .heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 18px; overflow-wrap: anywhere; }
   h1 { font: 475 2.5rem/1.12 var(--serif); letter-spacing: -.013em; }
   .heading span { color: var(--muted); font-size: .9375rem; }
+  .heading-actions { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
   .alert { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; }
   .welcome { text-align: center; padding: clamp(24px, 4vw, 56px) 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
   .welcome p { color: var(--muted); margin: 12px auto 22px; max-width: 42ch; }

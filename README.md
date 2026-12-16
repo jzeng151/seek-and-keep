@@ -19,6 +19,11 @@ DOCX, max 5 MB), stored in a private **Supabase Storage** bucket named `document
 desktop PDFs open in an in-app viewer. DOCX and files on narrow screens open in a new tab.
 Access uses a short-lived signed URL. Open a job to edit its description or attach documents.
 
+### Tailoring a résumé
+
+- Open **Experience library** on the dashboard to add accomplishments and optional comma-separated
+  skill tags. Paste your résumé into **Import résumé** and review the bullet groups before saving.
+
 **Auth:** the dashboard requires sign-in (Google OAuth + email/password via Supabase
 Auth). Data is **per-user isolated** — every table carries a `user_id` and RLS scopes all
 reads/writes to the signed-in user (`auth.uid()`), so no account can see another's data. The
