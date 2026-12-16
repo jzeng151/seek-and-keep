@@ -37,7 +37,9 @@ export class AuthStore {
     this.error = null
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      // Match the allow-listed root exactly. The PKCE verifier cannot follow a
+      // fallback from a preview deployment to the production origin.
+      options: { redirectTo: `${window.location.origin}/` },
     })
     if (error) this.error = errText(error)
   }

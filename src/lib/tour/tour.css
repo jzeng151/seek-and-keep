@@ -128,7 +128,7 @@ html:has(.tour) { background: #142338; }
 .tour .sr { position: absolute; overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px; white-space: nowrap; }
 .tour [hidden] { display: none !important; }
 .tour ::selection { background: #fec299; color: #051022; }
-.tour .page { width: min(calc(100% - var(--s) * 2), 1330px); margin: auto; display: flex; flex-direction: column; justify-content: center; padding-block: clamp(15px, 3svh, 48px) clamp(16px, 4svh, 54px); }
+.tour .page { width: min(calc(100% - var(--s) * 2), 75rem); margin: auto; display: flex; flex-direction: column; justify-content: center; padding-block: clamp(15px, 3svh, 48px) clamp(16px, 4svh, 54px); }
 .tour header,
 .tour .id,
 .tour .word,
@@ -148,7 +148,7 @@ html:has(.tour) { background: #142338; }
 .tour .flex,
 .tour .foot { display: flex; align-items: center; }
 .tour header { justify-content: space-between; position: relative; z-index: 4; flex-wrap: wrap; row-gap: 6px; }
-.tour .word { gap: 0.4em; font: 635 clamp(24px, 2.12vw, 35px)/1.02 var(--serif); letter-spacing: -0.047em; white-space: nowrap; }
+.tour .word { gap: 0.4em; font: 635 clamp(1.5rem, 2.12vw, 2.125rem)/1.02 var(--serif); letter-spacing: -0.025em; overflow-wrap: anywhere; }
 .tour .word svg { width: 1.16em; height: 1.16em; margin-top: -0.21em; }
 .tour .id > span { color: var(--secondary); font-size: 14px; border-left: 1px solid var(--edge); margin-left: 24px; padding-left: 24px; }
 .tour .utility { gap: 14px; margin-left: auto; flex-wrap: wrap; }
@@ -156,18 +156,26 @@ html:has(.tour) { background: #142338; }
 .tour .close { width: 44px; height: 44px; border-radius: 50%; justify-content: center; }
 .tour #motion:hover { background: #8a98ae21; }
 .tour #motion svg { width: 16px; height: 16px; }
-.tour #signup { min-height: 44px; padding: 0 18px; border: 1px solid color-mix(in srgb, var(--ink) 51%, transparent); border-radius: 50px; gap: 12px; font-size: 14px; font-weight: 600; }
+.tour #signup { padding: 0 18px; border: 1px solid color-mix(in srgb, var(--ink) 51%, transparent); border-radius: 50px; gap: 12px; font-weight: 600; }
 .tour #signup:hover { background: var(--ink); color: var(--bg); }
 .tour #signup svg { width: 16px; height: 16px; }
 .tour main { display: flex; flex-direction: column; margin-top: clamp(14px, 3.6svh, 58px); touch-action: pan-y pinch-zoom; }
 .tour .stage { display: grid; grid-template-columns: 46% 54%; align-items: center; min-width: 0; min-height: clamp(350px, 59svh, 580px); position: relative; }
 .tour .copy { position: relative; z-index: 2; padding-left: 2px; pointer-events: none; }
 .tour .copy button { pointer-events: auto; }
-.tour h1 { font: 455 min(5.46vw, 9.25svh, 86px)/1 var(--serif); letter-spacing: -0.052em; }
+/* One reading scale for every chapter. The rem bounds follow the user's
+   font preferences; short windows can scroll instead of shrinking the copy. */
+.tour .viewport {
+  --title-size: clamp(2.125rem, min(2rem + 2.1vw, 1.5rem + 2.8vw, .625rem + 8.5svh), 4.25rem);
+  --body-size: clamp(1rem, .875rem + .5vw, 1.25rem);
+  --action-size: clamp(.875rem, .75rem + .42vw, 1.0625rem);
+  --nav-size: clamp(.8125rem, .6875rem + .5vw, 1.0625rem);
+}
+.tour h1 { font: 465 var(--title-size)/1.12 var(--serif); letter-spacing: -.013em; }
 .tour h1 span { display: block; font-weight: inherit; overflow-wrap: anywhere; }
-.tour #text { font-size: clamp(16px, min(1.36vw, 2.38svh), 21px); line-height: 1.55; letter-spacing: -0.012em; margin-top: clamp(16px, 2.4svh, 25px); width: 92%; max-width: 36ch; color: var(--secondary); text-wrap: pretty; }
+.tour #text { font-size: var(--body-size); font-weight: 400; line-height: 1.6; margin-top: clamp(1rem, 2.4svh, 1.4rem); width: 92%; max-width: 45ch; color: var(--secondary); text-wrap: pretty; }
 .tour .actions { gap: clamp(14px, 2.1vw, 36px); margin-top: clamp(21px, 3.8svh, 39px); flex-wrap: wrap; }
-.tour .actions button { gap: 12px; font-size: clamp(14px, 1.12vw, 17px); justify-content: center; min-height: 48px; font-weight: 600; letter-spacing: -0.014em; white-space: nowrap; }
+.tour .actions button { gap: 12px; font-size: var(--action-size); justify-content: center; min-height: 48px; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; }
 .tour #next { color: var(--button); background: var(--accent); border-radius: 60px; padding: 0 clamp(18px, 1.85vw, 31px); min-height: clamp(49px, 6.5svh, 62px); }
 .tour #next:hover { filter: brightness(1.07); }
 .tour #next svg { width: 19px; transition: translate 0.25s; }
@@ -256,7 +264,7 @@ html:has(.tour) { background: #142338; }
 .tour .seal svg { width: 23px; height: 23px; }
 .tour .external { width: 15px; height: 15px; margin-left: 10px; color: var(--caption); }
 .tour #chapters { margin: clamp(18px, 4.3svh, 59px) auto 0; display: grid; grid-template-columns: repeat(5, 1fr); width: min(100%, 960px); position: relative; }
-.tour #chapters button { min-width: 0; min-height: 56px; display: flex; flex-direction: column; gap: 9px; align-items: center; justify-content: flex-start; z-index: 1; color: var(--under); font-size: clamp(14px, 1.12vw, 17px); font-weight: 475; letter-spacing: -0.012em; }
+.tour #chapters button { min-width: 0; min-height: 56px; display: flex; flex-direction: column; gap: 9px; align-items: center; justify-content: flex-start; z-index: 1; color: var(--under); font-size: var(--nav-size); font-weight: 475; }
 .tour #chapters button span {
   border-radius: 50%;
   border: 1px solid var(--edge);
@@ -310,12 +318,12 @@ html:has(.tour) { background: #142338; }
 @media (min-width: 761px) and (max-width: 1000px) {
   .tour { --s: 4vw; }
   .tour .actions { gap: 16px; }
-  .tour .actions button { gap: 7px; font-size: 14px; }
+  .tour .actions button { gap: 7px; }
   .tour #next { padding: 0 17px; }
   .tour #kept { left: 1%; bottom: 5%; max-width: 61%; padding: 11px 12px; gap: 7px; }
   .tour .external { margin-left: 5px; }
   .tour .stage { min-height: clamp(310px, 56svh, 480px); }
-  .tour #text { font-size: 16px; width: 94%; }
+  .tour #text { width: 94%; }
   .tour .id > span { margin-left: 15px; padding-left: 15px; font-size: 13px; }
 }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
@@ -325,15 +333,14 @@ html:has(.tour) { background: #142338; }
   .tour .id > span { font-size: 12px; padding: 0; border: 0; margin: 0; }
   .tour .word { font-size: clamp(20px, 4.8vw, 25px); }
   .tour .utility { gap: 5px; }
-  .tour #signup { padding: 0 15px; font-size: 13px; gap: 9px; }
+  .tour #signup { padding: 0 15px; gap: 9px; }
   .tour main { margin-top: clamp(9px, 1.8svh, 25px); }
   .tour .stage { min-height: 0; display: flex; flex-direction: column-reverse; gap: clamp(17px, 3.2svh, 34px); }
   .tour .artbox { width: min(106%, 46svh, 495px); max-width: 99vw; flex: none; margin: 0; align-self: center; }
   .tour .copy { width: 100%; text-align: center; padding: 0; display: flex; align-items: center; flex-direction: column; }
-  .tour h1 { font-size: clamp(32px, min(10.3vw, 6.25svh), 67px); line-height: 1.02; }
-  .tour #text { font-size: clamp(15px, min(4vw, 2.22svh), 19px); line-height: 1.45; margin-top: clamp(11px, 1.9svh, 18px); max-width: 40ch; width: 100%; text-wrap: balance; }
+  .tour #text { margin-top: clamp(11px, 1.9svh, 18px); max-width: 40ch; width: 100%; text-wrap: balance; }
   .tour .actions { margin-top: clamp(16px, 2.6svh, 25px); justify-content: center; gap: clamp(17px, 5.4vw, 38px); width: 100%; }
-  .tour .actions button { font-size: clamp(14px, 3vw, 16px); min-height: 46px; gap: 9px; }
+  .tour .actions button { min-height: 46px; gap: 9px; }
   .tour .actions button svg { width: 17px; height: 17px; }
   .tour #next { min-height: 48px; padding: 0 clamp(18px, 4vw, 26px); }
   .tour #option { gap: 7px; }
@@ -345,7 +352,7 @@ html:has(.tour) { background: #142338; }
   .tour .seal svg { width: 18px; height: 18px; }
   .tour .external { width: 13px; height: 13px; margin-left: 0; }
   .tour #chapters { margin-top: clamp(22px, 4.7svh, 45px); width: min(100%, 505px); }
-  .tour #chapters button { gap: 8px; font-size: clamp(12px, 2.6vw, 15px); min-height: 52px; }
+  .tour #chapters button { gap: 8px; min-height: 52px; }
   .tour #chapters button span { width: 36px; height: 36px; }
   .tour #chapters svg { width: 17px; height: 17px; }
   .tour .line { top: 18px; }
@@ -364,7 +371,7 @@ html:has(.tour) { background: #142338; }
   .tour #kept { max-width: 57%; gap: 7px; }
   .tour .artbox { width: min(109%, 47svh); }
   .tour #text { max-width: 36ch; }
-  .tour .actions button { font-size: 14px; gap: 7px; }
+  .tour .actions button { gap: 7px; }
   .tour #option { gap: 7px; }
   .tour #next { padding: 0 17px; }
   .tour .actions { gap: 17px; }
@@ -373,19 +380,18 @@ html:has(.tour) { background: #142338; }
   .tour { --s: 15px; }
   .tour .word { font-size: 18px; }
   .tour .id > span { font-size: 11px; }
-  .tour #signup { font-size: 12px; padding-inline: 12px; }
+  .tour #signup { padding-inline: 12px; }
   .tour .utility { gap: 0; }
-  .tour .actions button { font-size: 13px; }
   .tour .actions { gap: 14px; }
   .tour #next { padding: 0 14px; }
   .tour .actions svg { max-width: 16px; }
-  .tour #text { font-size: 14.5px; }
   .tour .seal { display: none; }
   .tour #kept { left: 1%; padding: 8px 10px; max-width: 59%; }
   .tour .caption b { font-size: 12px; }
   .tour .caption > span { font-size: 11px; }
-  .tour #chapters button { font-size: 11.5px; }
-  .tour #chapters { width: 100%; }
+  /* Give Follow-up and Progress more room without reducing label size. */
+  .tour #chapters { width: calc(100% + 8px); margin-inline: -4px; grid-template-columns: .82fr 1fr .84fr 1.24fr 1.1fr; }
+  .tour .line { left: 8.2%; right: 11%; }
   .tour dialog { --pad: 15px; }
   .tour .dialog-head { font-size: 12px; }
 }
@@ -394,8 +400,7 @@ html:has(.tour) { background: #142338; }
   .tour main { margin-top: 3px; }
   .tour .artbox { width: min(96%, 41svh); }
   .tour .stage { gap: 15px; }
-  .tour h1 { font-size: clamp(31px, min(10vw, 6.1svh), 45px); }
-  .tour #text { margin-top: 9px; font-size: 14.5px; line-height: 1.38; }
+  .tour #text { margin-top: 9px; }
   .tour .actions { margin-top: 15px; }
   .tour .actions button,
   .tour #next { min-height: 44px; }
@@ -413,16 +418,14 @@ html:has(.tour) { background: #142338; }
   .tour .id > span { display: none; }
   .tour .word { font-size: 21px; }
   .tour .utility { gap: 4px; }
-  .tour #signup { font-size: 13px; }
   .tour main { margin-top: 2px; }
-  .tour .stage { display: grid; grid-template-columns: 46% 54%; min-height: 0; gap: 0; }
+  .tour .stage { display: grid; grid-template-columns: 52% 48%; min-height: 0; gap: 0; }
   .tour .artbox { width: min(100%, 78svh); margin: auto; }
   .tour .copy { display: block; text-align: left; min-width: 0; }
-  .tour .copy h1 { font-size: min(5.5vw, 9.2svh); line-height: 1.01; }
-  .tour #text { font-size: clamp(13.5px, 1.87vw, 16px); line-height: 1.36; margin-top: 10px; width: 98%; text-wrap: pretty; }
-  .tour .actions { justify-content: flex-start; margin-top: 15px; gap: 15px; }
+  .tour #text { margin-top: 10px; width: 98%; text-wrap: pretty; }
+  .tour .actions { justify-content: flex-start; margin-top: clamp(9px, 10svh - 28px, 15px); gap: 15px; }
   .tour .actions button,
-  .tour #next { font-size: 13px; min-height: 44px; gap: 6px; }
+  .tour #next { min-height: 44px; gap: 6px; }
   .tour #next { padding-inline: 14px; }
   .tour .actions svg { max-width: 15px; }
   .tour #kept { left: 0; max-width: 60%; padding: 8px 11px; min-height: 45px; gap: 7px; bottom: 2%; }
@@ -431,19 +434,17 @@ html:has(.tour) { background: #142338; }
   .tour .external { display: none; }
   .tour .seal { display: none; }
   .tour #chapters { margin-top: 10px; width: min(82%, 740px); }
-  .tour #chapters button { font-size: 12px; min-height: 47px; gap: 4px; }
+  /* Keep the selected icon's halo clear of the label as the sky changes. */
+  .tour #chapters button { min-height: 47px; gap: 8px; }
   .tour #chapters button span { width: 30px; height: 30px; }
   .tour #chapters button svg { width: 15px; height: 15px; }
   .tour .line { top: 15px; }
 }
 @media (min-width: 556px) and (max-width: 718px) and (max-height: 605px) and (min-aspect-ratio: 1.26/1) {
-  .tour .actions button,
-  .tour #next { font-size: 12px; }
   .tour .actions button svg,
   .tour #option svg { display: none; }
   .tour .actions { gap: 12px; }
   .tour #next { padding: 0 11px; }
-  .tour .copy h1 { font-size: 5.38vw; }
   .tour .artbox { width: min(100%, 72svh); }
 }
 .tour .plane-hit { position: absolute; z-index: 4; translate: -50% -50%; width: max(44px, 12%); aspect-ratio: 1; border-radius: 50%; padding: 0; transition: box-shadow 0.2s; }
@@ -454,10 +455,7 @@ html:has(.tour) { background: #142338; }
     0 0 18px #fff6dc;
 }
 .tour .plane-hit:active { transform: none; }
-.tour[data-scene='4'] h1 { font-size: min(5.06vw, 9svh, 77px); }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .tour[data-scene='4'] h1 { font-size: clamp(32px, min(10.3vw, 6.25svh), 67px); }
-  .tour #text { min-height: 3lh; display: flex; align-items: center; }
   .tour .caption > span { font-size: 11.75px; }
   .tour .artbox { width: min(106%, 44svh, 495px); }
 }
@@ -467,30 +465,23 @@ html:has(.tour) { background: #142338; }
   .tour #kept { gap: 6px; padding: 9px 11px; max-width: 61%; left: 1%; }
   .tour .external { display: none; }
   .tour .caption > span { font-size: 11.5px; }
-  .tour #text { min-height: 3lh; }
   .tour #chapters { margin-top: 25px; }
 }
 @media (max-width: 760px) and (max-height: 729px) {
   .tour .artbox { width: min(96%, 40.5svh); }
   .tour .page { padding-block: 10px 13px; }
-  .tour[data-scene='4'] h1 { font-size: clamp(31px, min(10vw, 6.1svh), 45px); }
   .tour #chapters { margin-top: 20px; }
   .tour #kept { left: -3%; }
 }
 @media (min-width: 556px) and (min-aspect-ratio: 1.26/1) and (max-height: 605px) {
-  .tour[data-scene='4'] .copy h1 { font-size: min(5.05vw, 9.2svh); }
-  .tour #text { min-height: 3lh; }
   .tour .artbox { width: min(100%, 72svh); }
   .tour #chapters { margin-top: 9px; }
   .tour .page { padding-block: 8px 10px; }
-  .tour #kept { left: -6%; bottom: 3%; max-width: 65%; }
+  .tour #kept { left: 4%; bottom: 3%; max-width: 80%; }
 }
 @media (min-width: 556px) and (max-height: 365px) and (min-aspect-ratio: 1.26/1) {
   .tour .page { padding-block: 2px 4px; }
-  .tour .copy h1,
-  .tour[data-scene='4'] .copy h1 { font-size: min(5vw, 8.5svh); }
-  .tour #text { font-size: 13px; margin-top: 6px; }
-  .tour .actions { margin-top: 9px; }
+  .tour #text { margin-top: 6px; }
   .tour #chapters { margin-top: 4px; }
   .tour .artbox { width: min(100%, max(16rem, 68svh)); }
   .tour #kept { left: 0; max-width: 90%; padding: 6px 8px; }
@@ -564,7 +555,6 @@ html:has(.tour) { scrollbar-width: thin; scrollbar-color: #70819788 transparent;
 /* Keep hit targets in the same position as the copy dissolves. */
 .tour #text { min-height: 3lh; display: flex; align-items: center; }
 .tour .copy .actions { width: 100%; }
-.tour .copy h1 { font-size: min(5.1vw, 9.1svh, 78px); }
 .tour .copy h1,
 .tour .caption,
 .tour .copy p { transition: none; }
@@ -578,75 +568,66 @@ html:has(.tour) { scrollbar-width: thin; scrollbar-color: #70819788 transparent;
 .tour[data-scene='4'] #kept { box-shadow: 0 7px 18px #8954261a; }
 .tour #next,
 .tour #option { transition: transform 0.24s var(--curve); }
-/* The header and chapter rail frame the window, not the painting. Let the two
-   columns grow together, including in a nearly square desktop preview. */
+/* Short laptop windows need the same side margins as tall ones. */
+@media (min-width: 1001px) and (orientation: landscape) {
+  .tour .viewport .page { --s: clamp(5vw, 25vw - 12rem, 12vw); }
+  .tour .copy { padding-left: 0; }
+  .tour #text { max-width: 38ch; text-wrap: balance; }
+}
 @media (min-width: 761px) and (orientation: landscape) and (min-height: 606px) {
   .tour .viewport .page {
-    --s: clamp(32px, 5.5vw, 150px);
-    width: min(calc(100% - 2 * var(--s)), clamp(1640px, 151svh, 2520px));
-    min-height: 100dvh;
+    width: min(calc(100% - 2 * var(--s)), 75rem);
+    min-height: min(100dvh, 68rem);
     padding-block: max(clamp(21px, calc(7svh - 18px), 6svh), env(safe-area-inset-top))
       max(clamp(24px, calc(7svh - 12px), 6.5svh), env(safe-area-inset-bottom));
   }
   .tour main { flex: 1; justify-content: space-between; margin-top: 2svh; }
-  .tour .stage { flex: 1; min-height: 0; grid-template-columns: 46% minmax(0, 54%); container-type: inline-size; }
+  .tour .stage { flex: 1; min-height: 0; grid-template-columns: 47% minmax(0, 53%); }
   .tour .copy { min-width: 0; }
-  .tour .copy h1,
-  .tour[data-scene='4'] .copy h1 { font-size: min(5.68cqi, 9.65svh, 132px); line-height: 1.035; letter-spacing: -0.045em; }
-  .tour .artbox { width: min(107%, calc(98svh - 120px), 1450px); margin: auto; justify-self: center; }
-  .tour #chapters { width: min(81%, max(930px, 67vw)); margin-top: 2.8svh; --dot: clamp(38px, min(3.2vw, 5svh), 64px); }
-  .tour #text { font-size: clamp(16px, min(1.73cqi, 2.46svh), 31px); max-width: 36ch; line-height: 1.48; margin-top: clamp(16px, 2svh, 36px); text-wrap: balance; }
-  .tour .actions { margin-top: clamp(20px, 3svh, 52px); }
+  .tour .artbox { width: min(100%, calc(97svh - 110px)); }
+  .tour #chapters { width: min(78%, 70rem); margin-top: 2.8svh; --dot: clamp(38px, 4vw, 3rem); }
+  .tour #text { margin-top: clamp(1rem, 1.9vw, 1.4rem); min-height: 0; }
+  .tour .actions { margin-top: clamp(1.25rem, 2.8vw, 2.1rem); gap: min(2.34vw, 1.75rem); }
   .tour .actions button,
-  .tour #next { font-size: clamp(14px, min(1.17vw, 1.94svh), 24px); min-height: clamp(48px, min(6.45svh, 4.5vw), 84px); }
-  .tour .word { font-size: clamp(24px, min(2.13vw, 3.6svh), 49px); }
-  .tour .id > span,
-  .tour #signup { font-size: clamp(14px, min(1.08vw, 1.86svh), 23px); }
-  .tour #signup { min-height: clamp(44px, min(4.65svh, 3.35vw), 68px); padding-inline: 1.35em; }
-  .tour #chapters button { font-size: clamp(14px, min(1.14vw, 1.95svh), 24px); gap: clamp(8px, 1svh, 17px); }
+  .tour #next { min-height: clamp(3rem, 4.7vw, 3.5rem); }
+  .tour #next,
+  .tour[data-scene='4'] #option { padding-inline: clamp(14px, 2.17vw, 1.625rem); }
+  .tour .word { font-size: clamp(1.5rem, 2.85vw, 2.125rem); }
+  .tour .id > span { font-size: clamp(.875rem, 1.35vw, 1rem); }
+  .tour .utility #signup { --signup-height: clamp(44px, 4vw, 3rem); padding-inline: 1.35em; }
+  .tour #chapters button { gap: clamp(8px, 1svh, 17px); }
   .tour #chapters button span { width: var(--dot); height: var(--dot); }
   .tour #chapters svg { width: 46%; height: 46%; }
   .tour #chapters .line { top: calc(var(--dot) / 2); }
 }
 @media (min-width: 1001px) and (orientation: landscape) and (max-aspect-ratio: 4/3) {
   .tour .viewport .page { padding-block: 6.7svh 7.1svh; }
-  .tour .artbox { width: min(115%, 1450px); margin-left: -6.5%; }
   .tour #kept { left: 8%; }
-  .tour #text { max-width: 34ch; font-size: min(1.85cqi, 31px); }
 }
 @media (min-width: 761px) and (max-width: 1000px) and (orientation: landscape) and (min-height: 606px) {
   .tour .viewport .page { --s: 4vw; }
+  .tour .stage { grid-template-columns: 48% minmax(0, 52%); }
   .tour .artbox { width: min(105%, calc(98svh - 120px)); }
   .tour .id > span { font-size: 13px; }
-  .tour #signup { padding-inline: 16px; }
+  .tour .utility #signup { padding-inline: 16px; }
   .tour .actions { gap: 14px; }
   .tour #next { padding-inline: 14px; }
 }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .tour .copy h1,
-  .tour[data-scene='4'] .copy h1 { font-size: clamp(32px, min(10.3vw, 6.25svh), 67px); }
   .tour .viewport::before { background: radial-gradient(ellipse at 52% 24%, var(--haze, #12305788), transparent 57%); }
   .tour .page { padding-top: max(env(safe-area-inset-top), 2svh); padding-bottom: max(env(safe-area-inset-bottom), 2.3svh); }
 }
 @media (max-height: 729px) and (max-width: 760px) {
-  .tour .copy h1,
-  .tour[data-scene='4'] .copy h1 { font-size: clamp(31px, min(10vw, 6.1svh), 45px); }
   .tour .page { padding-block: 10px 13px; }
 }
 @media (min-width: 556px) and (min-aspect-ratio: 1.26/1) and (max-height: 605px) {
-  .tour .copy h1,
-  .tour[data-scene='4'] .copy h1 { font-size: min(5.05vw, 9.2svh); }
   .tour .page { padding-block: 8px 10px; }
 }
 @media (min-width: 556px) and (max-height: 365px) and (min-aspect-ratio: 1.26/1) {
-  .tour .copy h1,
-  .tour[data-scene='4'] .copy h1 { font-size: min(5vw, 8.5svh); }
   .tour .page { padding-block: 2px 4px; }
 }
 @media (max-width: 374px) {
   .tour .page { width: calc(100% - 27px); }
-  .tour .actions button,
-  .tour #next { font-size: 12.5px; }
   .tour .actions { gap: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -669,17 +650,14 @@ html:has(.tour) { scrollbar-width: thin; scrollbar-color: #70819788 transparent;
   .tour .word { font-size: clamp(23px, 3.1vw, 32px); }
   .tour .id > span { font-size: clamp(12px, 1.55vw, 16px); }
   .tour .utility { gap: 12px; }
-  .tour #signup { font-size: clamp(14px, 1.77vw, 18px); min-height: clamp(45px, 4svh, 55px); padding-inline: 1.2em; }
+  .tour #signup { padding-inline: 1.2em; }
   .tour .caption b { font-size: clamp(14px, 1.81vw, 18px); }
   .tour .caption > span { font-size: clamp(12px, 1.58vw, 15.5px); }
   .tour #kept { padding: 11px 15px; bottom: 4%; gap: 12px; }
-  .tour .copy h1,
-  .tour[data-scene='4'] .copy h1 { font-size: clamp(44px, min(8.65vw, 6.1svh), 84px); }
-  .tour .copy #text { font-size: clamp(17px, min(2.6vw, 1.94svh), 23px); line-height: 1.43; max-width: 37ch; }
   .tour .actions { margin-top: clamp(14px, 1.9svh, 37px); }
   .tour .actions button,
-  .tour #next { font-size: clamp(15px, 1.96vw, 19px); min-height: clamp(48px, 4.6svh, 62px); }
-  .tour #chapters button { font-size: clamp(14px, 1.87vw, 18px); gap: 10px; }
+  .tour #next { min-height: clamp(3rem, 4.6svh, 3.5rem); }
+  .tour #chapters button { gap: 10px; }
   .tour #chapters button span { width: clamp(37px, 5vw, 49px); height: clamp(37px, 5vw, 49px); }
   .tour #chapters .line { top: clamp(18.5px, 2.5vw, 24.5px); }
 }
@@ -689,7 +667,6 @@ html:has(.tour) { scrollbar-width: thin; scrollbar-color: #70819788 transparent;
 }
 @media (max-aspect-ratio: 1/1) and (min-height: 805px) and (max-width: 539px) {
   .tour .artbox { width: min(111%, 44svh); }
-  .tour .copy #text { font-size: clamp(15px, min(4.35vw, 2.12svh), 19px); }
   .tour .actions { margin-top: clamp(17px, 2.4svh, 28px); }
   .tour #kept { left: 6%; }
 }
@@ -698,7 +675,6 @@ html:has(.tour) { scrollbar-width: thin; scrollbar-color: #70819788 transparent;
   .tour .artbox { width: min(100%, 42svh); }
   .tour .stage { gap: 18px; }
   .tour #chapters { margin-top: 24px; }
-  .tour .copy #text { font-size: 16px; }
 }
 @media (min-height: 805px) and (max-height: 1028px) and (max-aspect-ratio: 1/1) and (min-width: 540px) {
   .tour #kept { padding: 8px 11px; gap: 7px; max-width: 60%; }
@@ -746,7 +722,7 @@ html:has(.tour) { scrollbar-width: thin; scrollbar-color: #70819788 transparent;
 /* Keep the account destination distinct from the in-memory demo. */
 .tour .viewport #signup,
 .tour[data-scene='4'] #option { color: var(--button); background: var(--accent); border-color: transparent; font-weight: 680; }
-.tour[data-scene='4'] #option { padding-inline: clamp(15px, 1.6vw, 25px); border-radius: 99px; min-height: inherit; align-self: stretch; justify-content: center; }
+.tour[data-scene='4'] #option { padding-inline: clamp(15px, 1.6vw, 25px); border-radius: 99px; align-self: stretch; justify-content: center; }
 .tour[data-scene='4'] #option svg { order: 1; color: inherit; }
 .tour[data-scene='4'] #next { color: var(--ink); background: none; box-shadow: inset 0 0 0 1px currentColor; }
 .tour[data-scene='4'] #next:hover { filter: none; text-decoration: underline; text-underline-offset: 4px; }
@@ -764,65 +740,39 @@ html:has(.tour) { scrollbar-width: thin; scrollbar-color: #70819788 transparent;
   .tour[data-scene='4'] #option { padding-inline: 14px; }
 }
 
-.tour #signin { font-size: clamp(14px, 1.08vw, 20px); min-height: 44px; min-width: 44px; font-weight: 570; }
+.tour #signup,
+.tour #signin { font-size: var(--action-size); min-height: var(--signup-height, 44px); min-width: 44px; }
+.tour #signin { font-weight: 570; }
 .tour #signin:hover { text-decoration: underline; text-underline-offset: 4px; }
 .tour .utility { gap: clamp(12px, 1.45vw, 24px); }
 .tour ::placeholder { color: var(--quiet); }
 .tour .demo-note { text-wrap: pretty; }
 @media (max-width: 600px) {
   .tour .utility { gap: 9px; }
-  .tour #signin { font-size: 13px; }
   .tour #motion { width: 44px; }
   .tour header { margin-inline: -5px; }
 }
-@media (max-width: 385px) {
-  .tour .utility { gap: 4px; }
+@media (max-width: 405px) {
+  .tour .utility { gap: 7px; }
   .tour #signup { padding-inline: 11px; }
-  .tour .word { font-size: 18px; }
-  .tour .id > span { font-size: 10px; }
-  .tour #signin { font-size: 12px; }
+  .tour .word { font-size: 1.125rem; }
+  .tour .id > span { font-size: .6875rem; }
 }
 @media (max-width: 345px) {
-  .tour .word { font-size: 16px; }
-  .tour .utility { gap: 1px; }
-  .tour #signup { padding-inline: 10px; }
-  .tour .id > span { font-size: 10px; }
+  .tour .word { font-size: 1rem; }
+  .tour .utility { gap: 5px; }
+  .tour #signup { padding-inline: 8px; }
+  .tour .id > span { font-size: .6875rem; }
 }
 @media (max-width: 555px) and (max-height: 650px) {
   .tour .artbox { width: min(100%, max(16rem, 40.5svh)); }
   .tour #kept { left: 0; max-width: 82%; }
 }
+@media (max-width: 555px) and (max-height: 600px) {
+  .tour .artbox { width: min(100%, max(14rem, 39svh)); }
+  .tour #kept { max-width: 95%; }
+}
 @media (max-width: 460px) {
   .tour.compact #chapters { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 8px; }
   .tour.compact #chapters .line { display: none; }
-  .tour.compact .utility { gap: 8px; }
-}
-@media (max-height: 365px) {
-  .tour .copy h1,
-  .tour[data-scene='4'] .copy h1 { font-size: 2.125rem; }
-}
-
-/* Keep reading sizes independent of the illustration on wide monitors. */
-@media (min-width: 1200px) and (min-height: 660px) and (orientation: landscape) {
-  .tour .viewport .page { width: min(calc(100% - 2 * var(--s)), 106rem); }
-  .tour .stage { grid-template-columns: 44% minmax(0, 56%); }
-  .tour .copy { padding-left: clamp(0px, calc(12vw - 175px), 4.25rem); }
-  .tour .copy h1,
-  .tour[data-scene='4'] .copy h1 { font-size: clamp(3.25rem, calc(2rem + 2.1vw), 4.25rem); line-height: 1.12; letter-spacing: -0.013em; font-weight: 465; }
-  .tour #text { font-size: 1.25rem; line-height: 1.6; letter-spacing: normal; font-weight: 400; max-width: 45ch; min-height: 0; text-wrap: pretty; margin-top: 1.4rem; }
-  .tour .copy .actions { margin-top: 2.1rem; gap: 1.75rem; }
-  .tour #next,
-  .tour #option,
-  .tour #signup,
-  .tour #signin,
-  .tour #chapters button { font-size: 1.0625rem; letter-spacing: 0; }
-  .tour #next,
-  .tour #option { min-height: 3.5rem; }
-  .tour #next,
-  .tour[data-scene='4'] #option { padding-inline: 1.625rem; }
-  .tour .word { font-size: 2.125rem; letter-spacing: -0.025em; }
-  .tour .id > span { font-size: 1rem; }
-  .tour #signup { min-height: 3rem; }
-  .tour #chapters { --dot: 3rem; width: min(78%, 70rem); }
-  .tour .artbox { width: min(104%, calc(97svh - 110px), 64rem); margin: auto; }
 }

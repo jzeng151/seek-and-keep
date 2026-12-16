@@ -16,6 +16,80 @@ test('wide screens keep the reading size bounded from night to sunrise', async (
   await expect(page.locator('#chapters')).toBeInViewport({ ratio: 1 })
 })
 
+test('desktop chapters and header share a centered frame with room on both sides', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const header = page.getByRole('banner')
+  await expect(header).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+
+  for (const [width, height] of [[1280, 605], [1280, 659], [1440, 900], [1920, 1080], [2543, 1270]]) {
+    await page.setViewportSize({ width, height })
+    const frame = (await header.boundingBox())!
+    const available = await page.evaluate(() => document.querySelector('.viewport')!.clientWidth)
+    expect(frame.x).toBeGreaterThanOrEqual(available * .1)
+    expect(frame.width).toBeLessThanOrEqual(1200)
+    if (width >= 1920) expect(frame.width).toBeCloseTo(1200, 0)
+    expect(frame.x * 2 + frame.width).toBeCloseTo(available, 0)
+    const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+    expect(title.x).toBeCloseTo(frame.x, 0)
+    const art = (await page.locator('.artbox').boundingBox())!
+    expect(art.x + art.width).toBeLessThanOrEqual(frame.x + frame.width + 1)
+  }
+})
+
+test('reading size and spacing stay consistent across window sizes and orientations', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('#chapters')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+
+  async function typography(width: number, height: number) {
+    await page.setViewportSize({ width, height })
+    const sizes = await page.evaluate(() => {
+      const title = getComputedStyle(document.querySelector('h1')!)
+      const text = getComputedStyle(document.querySelector('#text')!)
+      return {
+        title: parseFloat(title.fontSize), body: parseFloat(text.fontSize),
+        tracking: parseFloat(title.letterSpacing) / parseFloat(title.fontSize),
+        leading: parseFloat(title.lineHeight) / parseFloat(title.fontSize),
+        bodyLeading: parseFloat(text.lineHeight) / parseFloat(text.fontSize),
+        bodyTracking: parseFloat(text.letterSpacing) || 0,
+      }
+    })
+    expect(sizes.title).toBeLessThanOrEqual(68)
+    expect(sizes.body).toBeGreaterThanOrEqual(16)
+    expect(sizes.body).toBeLessThanOrEqual(20)
+    expect(sizes.tracking).toBeCloseTo(-.013, 3)
+    expect(sizes.leading).toBeCloseTo(1.12)
+    expect(sizes.bodyLeading).toBeCloseTo(1.6)
+    expect(sizes.bodyTracking).toBe(0)
+    return sizes
+  }
+
+  for (const [width, height, dx, dy] of [[1280, 659, 0, 1], [1199, 800, 1, 0], [1280, 1280, 0, -1]]) {
+    const before = await typography(width, height)
+    const after = await typography(width + dx, height + dy)
+    expect(Math.abs(before.title - after.title)).toBeLessThan(.1)
+    expect(Math.abs(before.body - after.body)).toBeLessThan(.1)
+  }
+  await page.getByRole('button', { name: 'Progress', exact: true }).click()
+  for (const [width, height] of [[1024, 1366], [820, 1180], [844, 390], [390, 844], [320, 568], [320, 200]]) {
+    await typography(width, height)
+    await expect(page.getByRole('heading', { name: 'Where did I leave off?' })).toBeVisible()
+  }
+})
+
+test('a small phone can still scroll the tour after the chapter labels grow', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('#chapters')).toBeInViewport({ ratio: 1 })
+  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.getByRole('heading', { name: 'Where did I leave off?' })).toBeInViewport()
+})
+
 test('at high zoom a chapter can scroll back to its heading and account controls', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 200 })
   await page.emulateMedia({ reducedMotion: 'reduce' })

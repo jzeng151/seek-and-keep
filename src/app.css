@@ -3,24 +3,26 @@
 
 :root {
   --serif: 'Newsreader Variable', Georgia, serif;
-  --bg: #fdf7eb;
-  --header-bg: #101f38;
-  --surface: #fffdf8;
-  --surface-2: #faf3e6;
-  --chip: #eee7da;
-  --ink: #14243d;
-  --ink-2: #304263;
-  --muted: #47566e;
-  --faint: #596475;
-  --border: #d8d1c5;
+  --bg: #f8f3eb;
+  --header-bg: #142338;
+  --surface: #fffaf2;
+  --surface-2: #f6ecde;
+  --chip: #ede4d7;
+  --ink: #243046;
+  --ink-2: #403b40;
+  --muted: #53535e;
+  --faint: #625c62;
+  --border: #d8cfc2;
   --border-2: #747984;
-  --hairline: #e1dacd;
-  --link: #8f341c;
+  --hairline: #e4d9cc;
+  --link: #88391f;
   --focus: #046275;
-  --danger: #ac3321;
-  --rust: #943d22;
-  --accent: #142641;
-  --accent-ink: #fffdf8;
+  --danger: #a33223;
+  --rust: #88391f;
+  --accent: #88391f;
+  --accent-ink: #fff6e5;
+  --horizon: #f0dcc4;
+  --section-title: 500 1.75rem/1.18 var(--serif);
   --ease: cubic-bezier(.2,.75,.25,1);
 }
 * { box-sizing: border-box; }
@@ -64,8 +66,8 @@ button:disabled { opacity: .6; cursor: wait; }
   padding: 0 18px;
   border: 1px solid var(--border);
   border-radius: 32px;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: .9375rem;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--ink);
   background: var(--surface);
@@ -73,9 +75,9 @@ button:disabled { opacity: .6; cursor: wait; }
 .icon-btn { width: 44px; padding: 0; flex: none; border: 0; background: transparent; }
 .btn:hover, .icon-btn:hover { background: var(--chip); text-decoration: none; }
 .primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-.primary:hover { background: color-mix(in srgb, var(--accent), #5078b0 27%); }
+.primary:hover { background: color-mix(in srgb, var(--accent), var(--ink) 12%); }
 .btn:active, .icon-btn:active { transform: scale(.98); }
-.field { display: grid; gap: 6px; font-size: 13px; font-weight: 650; min-width: 0; }
+.field { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; min-width: 0; }
 .field :is(input, textarea, select), .control {
   width: 100%;
   min-height: 44px;
@@ -84,14 +86,13 @@ button:disabled { opacity: .6; cursor: wait; }
   padding: 9px 12px;
   color: var(--ink);
   background: var(--surface);
-  font-size: 15px;
+  font-size: 1rem;
+  line-height: 1.5;
   font-weight: 400;
 }
 textarea { resize: vertical; }
 .alert { font-size: 14px; color: var(--danger); overflow-wrap: anywhere; }
-@media (max-width: 680px) {
-  .field :is(input, textarea, select), .control { font-size: 16px; }
-}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }

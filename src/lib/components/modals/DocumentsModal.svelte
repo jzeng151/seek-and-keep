@@ -117,21 +117,20 @@
   .row, .upload, .confirm { display: flex; align-items: center; gap: 10px; }
   .row { padding: 10px 0; border-top: 1px solid var(--hairline); }
   .name { display: grid; flex: 1; min-width: 0; gap: 1px; }
-  strong { font-size: 14px; font-weight: 650; }
-  span, .empty { color: var(--muted); font-size: 13px; }
+  strong { font-size: .9375rem; font-weight: 600; }
+  span, .empty { color: var(--muted); font-size: .875rem; }
   .icon-btn { color: var(--danger); }
   .confirm { flex-wrap: wrap; padding-block: 12px; font-size: 14px; }
   .delete { color: var(--danger); }
   form { padding: 20px var(--pad); background: var(--surface-2); border-top: 1px solid var(--border); }
-  .fields { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px; }
+  .fields { display: grid; grid-template-columns: 1.5fr minmax(10rem, 1fr) 1fr; gap: 12px; }
   .upload { margin-top: 14px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
   .upload label { flex: 1 1 200px; }
   .field input[type=file] { font-size: 13px; padding: 7px; }
   input::file-selector-button { cursor: pointer; padding: 6px 10px; border: none; background: var(--chip); color: var(--ink); border-radius: 5px; }
   .alert { margin-top: 14px; }
-  @media (max-width: 560px) {
-    .fields { grid-template-columns: 1fr 1fr; }
-    .fields label:first-child { grid-column: 1 / -1; }
+  @media (max-width: 35rem) {
+    .fields { grid-template-columns: minmax(0, 1fr); }
     .row { gap: 4px; }
     .btn { padding-inline: 10px; }
   }

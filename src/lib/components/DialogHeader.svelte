@@ -25,9 +25,10 @@
     align-items: flex-start;
     gap: 12px;
     padding: 26px var(--pad) 18px;
+    background: linear-gradient(105deg, var(--surface-2), var(--horizon));
     border-bottom: 1px solid var(--hairline);
   }
-  h2 { font: 550 30px/1.12 var(--serif); letter-spacing: -.04em; }
-  p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  h2 { font: var(--section-title); letter-spacing: -.013em; }
+  p { font-size: .9375rem; color: var(--muted); margin-top: 5px; line-height: 1.55; }
   .icon-btn { margin: -9px -10px 0 0; }
 </style>

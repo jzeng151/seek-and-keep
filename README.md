@@ -106,3 +106,18 @@ New jobs, follow-ups, and documents are added only after the insert succeeds.
   bucket's own size cap is the only server backstop.
 - Sending email/SMS and notification scheduling are out of scope — the UI records channel/timing
   preferences, as in the design.
+
+### Google sign-in on Vercel
+
+The browser that starts Google sign-in must return to the **same origin**. Supabase stores
+the PKCE verifier there. If the redirect URL isn't allowed, Supabase can send the user to
+the Site URL instead, where the app will ask them to sign in again.
+
+In Supabase → Authentication → URL Configuration, allow the live site root
+(`https://seek-and-keep.vercel.app/`) and the trusted preview roots
+(`https://seek-and-keep-*-jzeng151s-projects.vercel.app/`). Keep the variant without
+the trailing slash for existing previews. The deployment identifier comes **after**
+`seek-and-keep`. Never allow all of `*.vercel.app`. These are hosted settings, not the
+local Supabase configuration. For a smoke test, start in a fresh browser on a trusted
+preview, sign in once with Google, and check that the dashboard opens on that same host
+and survives a reload.

@@ -72,15 +72,15 @@ export function mountTour(root: HTMLElement, events: TourEvents, initial: number
   function shade(a: number[], b: number[], q: number, alpha = 1) {
     return `rgba(${a.map((v, i) => Math.round(lerp(v, b[i], q))).join(',')},${alpha})`
   }
-  function refreshLayout(resized = false) {
+  function refreshLayout(recheckFit = false) {
     const old = stride, wasCompact = compact
     // Use the shorter touch dimension so rotation doesn't change the distance of one chapter.
     stride = coarse.matches
       ? Math.round(Math.max(172, Math.min(265, Math.min(screen.width, screen.height) * 0.58)))
       : 300
     // Once a chapter overflows, keep native scrolling even on shorter chapters
-    // until the viewport changes. Never turn a scroll to read into navigation.
-    compact = (!resized && wasCompact) || pin.offsetHeight > innerHeight + 1
+    // until the viewport or font metrics change. Scrolling to read must not navigate.
+    compact = (!recheckFit && wasCompact) || pin.offsetHeight > innerHeight + 1
     root.classList.toggle('compact', compact)
     track.style.setProperty('--stride', stride + 'px')
     measure()
@@ -480,10 +480,12 @@ export function mountTour(root: HTMLElement, events: TourEvents, initial: number
   const observer = new ResizeObserver(() => refreshLayout())
   observer.observe(pin)
   observer.observe(find('.artbox'))
-  document.fonts.ready.then(() => {
-    if (!signal.aborted) refreshLayout()
-  })
   refreshLayout()
+  // The first layout starts font loading. A fallback font can wrap the header
+  // onto a second line and temporarily make a small phone appear too short.
+  document.fonts.ready.then(() => {
+    if (!signal.aborted) refreshLayout(true)
+  })
   selectChapter(initial)
   setMotion(mq.matches)
   return {

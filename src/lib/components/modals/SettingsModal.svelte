@@ -58,12 +58,15 @@
 
 <style>
   .defaults, .item { display: grid; align-items: end; gap: 9px; grid-template-columns: 1fr auto auto; }
-  .item { grid-template-columns: 1fr 95px 145px; padding: 12px 0; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); align-items: center; }
+  .item { grid-template-columns: minmax(0, 1fr) 6.5rem 10rem; padding: 12px 0; border-top: 1px solid var(--border); font-size: .875rem; color: var(--muted); align-items: center; }
   strong { display: block; color: var(--ink); font-size: 14px; }
   button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
-  @media (max-width: 570px) {
+  @media (max-width: 36rem) {
     .defaults, .item { grid-template-columns: 2fr 3fr; }
     .defaults label, .item span { grid-column: 1 / -1; }
     .control { padding: 8px 4px; }
+  }
+  @media (max-width: 25rem) {
+    .item { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

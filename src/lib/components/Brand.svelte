@@ -8,11 +8,11 @@
     display: inline-flex;
     align-items: center;
     gap: .4em;
-    white-space: nowrap;
-    font: 650 var(--logo-size, 27px)/1 var(--serif);
-    letter-spacing: -.055em;
+    font: 620 var(--logo-size, 27px)/1.08 var(--serif);
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
     color: var(--ink);
   }
-  svg { width: 1.16em; height: auto; }
+  svg { width: 1.16em; height: auto; flex: none; }
   .wordmark > span { padding-top: .16em; }
 </style>
