@@ -19,6 +19,14 @@ DOCX, max 5 MB), stored in a private **Supabase Storage** bucket named `document
 desktop PDFs open in an in-app viewer. DOCX and files on narrow screens open in a new tab.
 Access uses a short-lived signed URL. Open a job to edit its description or attach documents.
 
+### Tailoring a résumé
+
+- Open **Experience library** on the dashboard to add accomplishments and optional comma-separated
+  skill tags. **Import résumé** accepts pasted text, a text-based PDF or a DOCX (max 5 MB). The
+  browser reads the file locally; this is separate from uploading a file to Documents. Review the
+  text, headings and bullet groups before saving. Multi-column layouts and custom list styles may
+  need corrections. There is no OCR: paste the text for scans.
+
 **Auth:** the dashboard requires sign-in (Google OAuth + email/password via Supabase
 Auth). Data is **per-user isolated** — every table carries a `user_id` and RLS scopes all
 reads/writes to the signed-in user (`auth.uid()`), so no account can see another's data. The
@@ -27,7 +35,7 @@ gets its own private jobs, documents, follow-ups, and settings.
 
 ## Prerequisites
 
-- Node 20+ and npm
+- Node 22.13+ or 24+ and npm (PDF.js requires a recent Node release)
 - Docker (for the local Supabase stack)
 
 ## Setup
@@ -42,6 +50,8 @@ npm run db:types              # (optional) regenerate src/lib/database.types.ts
 ```
 
 Only reset a disposable local database: `db:reset` replaces its contents.
+For an existing local stack, use `npx supabase migration up --local` instead. Apply
+`supabase/migrations/0003_experience_library.sql` to the hosted project before deploying the editor.
 `npm run db:start` prints the API URL and anon key. This project shifts the default Supabase
 ports **+1000** (API `55321`, DB `55322`, Studio `55323`) in `supabase/config.toml` so it can run
 alongside another local Supabase project. `.env` is pre-filled with the standard local anon key.

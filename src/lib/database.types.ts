@@ -105,6 +105,36 @@ export type Database = {
         }
         Relationships: []
       }
+      experiences: {
+        Row: {
+          bullets: Json
+          created_at: string
+          details: string
+          id: string
+          revision: number
+          title: string
+          user_id: string
+        }
+        Insert: {
+          bullets: Json
+          created_at?: string
+          details?: string
+          id?: string
+          revision?: number
+          title: string
+          user_id?: string
+        }
+        Update: {
+          bullets?: Json
+          created_at?: string
+          details?: string
+          id?: string
+          revision?: number
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       follow_ups: {
         Row: {
           action: string
@@ -238,6 +268,44 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      resume_selections: {
+        Row: {
+          created_at: string
+          id: string
+          job_id: string
+          revision: number
+          sections: Json
+          submitted: boolean
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          job_id: string
+          revision: number
+          sections: Json
+          submitted?: boolean
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          job_id?: string
+          revision?: number
+          sections?: Json
+          submitted?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resume_selections_job_id_user_id_fkey"
+            columns: ["job_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
     }
     Views: {

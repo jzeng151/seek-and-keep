@@ -6,6 +6,9 @@ import { svelteTesting } from '@testing-library/svelte/vite'
 if (process.env.VITEST) process.env.TZ = 'UTC'
 export default defineConfig({
   plugins: [svelte(), svelteTesting()],
+  // Discover the lazy file readers before the first import. A late Vite
+  // dependency optimization would reload the page and discard the draft.
+  optimizeDeps: { include: ['fflate', 'pdfjs-dist'] },
   test: {
     projects: [
       {

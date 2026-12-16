@@ -11,7 +11,7 @@ import * as documentsApi from '../data/documents'
 import * as followUpsApi from '../data/followUps'
 import * as settingsApi from '../data/settings'
 
-export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | 'followup' | null
+export type ModalType = 'jd' | 'attach' | 'documents' | 'addjob' | 'settings' | 'followup' | 'experience' | null
 
 type RowEdit = { apply: () => void; write: () => Promise<void> }
 
