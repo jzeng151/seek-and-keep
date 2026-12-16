@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
 import type { Json, Tables } from '../database.types'
-import { sameSelection, type Bullet, type LibraryEntry } from '../logic/experience'
+import { sameSelection, type Bullet, type Experience, type LibraryEntry } from '../logic/experience'
 
 function isBullet(value: Json): value is Bullet {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -57,4 +57,35 @@ export async function deleteExperience(owner: string, entry: LibraryEntry) {
     .eq('id', entry.id).eq('revision', entry.revision).select('id')
   if (error) throw error
   if (!data.length) throw new Error(conflict)
+}
+
+function isSection(value: Json): value is Experience {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+    && typeof value.id === 'string' && typeof value.title === 'string' && typeof value.details === 'string'
+    && Array.isArray(value.bullets) && value.bullets.every(isBullet)
+}
+
+function selection({ revision, created_at, submitted, sections }: Tables<'resume_selections'>) {
+  if (!Array.isArray(sections) || !sections.every(isSection)) throw new Error('Could not read the saved selection.')
+  return { revision, createdAt: created_at, submitted, sections }
+}
+export type SelectionVersion = ReturnType<typeof selection>
+
+export async function listSelections(owner: string, jobId: string) {
+  const { data, error } = await supabase.from('resume_selections').select('*')
+    .eq('user_id', owner).eq('job_id', jobId).order('revision', { ascending: false })
+  if (error) throw error
+  return data.map(selection)
+}
+
+export async function saveSelection(owner: string, jobId: string, revision: number, sections: Experience[], submitted: boolean) {
+  const { data, error } = await supabase.from('resume_selections')
+    .insert({ user_id: owner, job_id: jobId, revision, sections, submitted }).select('*').single()
+  if (error?.code === '23505') {
+    const [latest] = await listSelections(owner, jobId)
+    if (latest?.revision === revision && latest.submitted === submitted && sameSelection(latest.sections, sections)) return latest
+    throw new Error('A newer version exists. Copy your changes before reopening this job.')
+  }
+  if (error) throw error
+  return selection(data)
 }

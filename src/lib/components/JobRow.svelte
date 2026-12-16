@@ -2,6 +2,7 @@
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
   import FileText from '@lucide/svelte/icons/file-text'
+  import ListChecks from '@lucide/svelte/icons/list-checks'
   import Mail from '@lucide/svelte/icons/mail'
   import MessageSquare from '@lucide/svelte/icons/message-square'
   import CalendarDays from '@lucide/svelte/icons/calendar-days'
@@ -11,12 +12,13 @@
   interface Props {
     job: DecoratedJob
     onViewJD: () => void
+    onTailor: () => void
     onStatus: (status: Status) => void
     onAttach: () => void
     onToggleEmail: () => void
     onToggleText: () => void
   }
-  let { job, onViewJD, onStatus, onAttach, onToggleEmail, onToggleText }: Props = $props()
+  let { job, onViewJD, onTailor, onStatus, onAttach, onToggleEmail, onToggleText }: Props = $props()
 </script>
 
 <div class="row" role="listitem">
@@ -40,6 +42,10 @@
     </label>
   </div>
   <div class="tools">
+    <button class="tailor" onclick={onTailor}>
+      <ListChecks size={16} /><span>Tailor résumé</span>
+      <span class="sr-only"> for {job.company} {job.role}</span>
+    </button>
     <button onclick={onAttach} title={job.resumeChipLabel}>
       <FileText size={15} /><span>{job.resumeChipLabel}</span>
       <span class="sr-only"> for {job.company} {job.role}</span>
@@ -88,6 +94,7 @@
   .tools { margin-left: 58px; gap: 0 20px; flex-wrap: wrap; position: relative; padding-right: 64px; }
   .tools button, summary, .details { gap: 6px; color: var(--muted); font-weight: 500; font-size: .875rem; min-height: 40px; }
   .tools > button { max-width: min(46%, 265px); }
+  .tools .tailor { color: var(--link); font-weight: 650; max-width: 100%; }
   .tools button span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
   .tools :global(svg) { flex: none; }
   .tools button:hover, .open:hover, summary:hover { color: var(--link); text-decoration: underline; }

@@ -89,7 +89,7 @@
           </div>
           {#if removing === entry.id}
             <div class="tools confirm">
-              <p>Remove this experience from your library?</p>
+              <p>Remove this experience from your library? Saved selections won’t change.</p>
               <button class="btn" disabled={saving} onclick={() => removing = null}>Cancel</button>
               <button class="btn danger" disabled={saving} onclick={() => store.remove(entry)}>Confirm delete</button>
             </div>

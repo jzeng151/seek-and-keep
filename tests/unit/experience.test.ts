@@ -1,5 +1,14 @@
-import { expect, it } from 'vitest'
-import { parseExperiences } from '../../src/lib/logic/experience'
+import { describe, expect, it } from 'vitest'
+import { matchReasons, parseExperiences } from '../../src/lib/logic/experience'
+
+describe('job-specific suggestions', () => {
+  it('explains whole-word and phrase matches, ignoring filler and partial words', () => {
+    const bullet = { id: 'a', text: 'Prepared reports for the team with care.', tags: 'customer service, sales' }
+    expect(matchReasons(bullet, 'Customer service with Salesforce and weekly reports for the team'))
+      .toEqual(['customer service', 'reports'])
+    expect(matchReasons(bullet, null)).toEqual([])
+  })
+})
 
 it('keeps headings, dates and wrapped bullet lines together without adding the contact header', () => {
   const entries = parseExperiences(`Sam Lee\nsam@example.com\nWORK EXPERIENCE\nCashier\nMarket · 2019–2022\n• Helped shoppers\nwith returns.\n- Closed registers.\nProjects\nNeighborhood pantry\n• Organized pickups.`)

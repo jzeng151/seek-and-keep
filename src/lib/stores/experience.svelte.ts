@@ -1,5 +1,5 @@
 import * as api from '../data/experience'
-import type { LibraryEntry } from '../logic/experience'
+import type { Experience, LibraryEntry } from '../logic/experience'
 
 /** One instance per open workspace, shared with its nested library manager.
  * Closing the workspace retires the instance, including all pending reads. */
@@ -10,6 +10,11 @@ export class ExperienceStore {
   libraryLoaded = $state(false)
   libraryBusy = $state(false)
   libraryError = $state('')
+  versions = $state<api.SelectionVersion[]>([])
+  draft = $state<Experience[]>([])
+  historyLoaded = $state(false)
+  saving = $state(false)
+  selectionError = $state('')
 
   private async changeLibrary(action: () => Promise<void>) {
     if (this.libraryBusy) return false
@@ -46,5 +51,29 @@ export class ExperienceStore {
       await api.deleteExperience(this.owner, entry)
       this.library = this.library.filter(item => item.id !== entry.id)
     })
+  }
+
+  async loadHistory(jobId: string) {
+    this.selectionError = ''
+    try {
+      this.versions = await api.listSelections(this.owner, jobId)
+      this.draft = $state.snapshot(this.versions[0]?.sections ?? [])
+      this.historyLoaded = true
+    } catch { this.selectionError = 'Could not load this selection. Please try again.' }
+  }
+
+  async saveSelection(jobId: string, submitted: boolean) {
+    if (this.saving || !this.historyLoaded) return false
+    this.saving = true
+    this.selectionError = ''
+    try {
+      const revision = (this.versions[0]?.revision ?? 0) + 1
+      const version = await api.saveSelection(this.owner, jobId, revision, $state.snapshot(this.draft), submitted)
+      this.versions.unshift(version)
+      return true
+    } catch (e) {
+      this.selectionError = e instanceof Error ? e.message : 'Could not save. Your selection is still here. Try again.'
+      return false
+    } finally { this.saving = false }
   }
 }

@@ -23,6 +23,21 @@ export function cleanExperience(entry: LibraryEntry): LibraryEntry {
   }
 }
 
+const filler = new Set('about across after also among and are been both daily each experience from have into more other over their them these they this through using will with work worked working team your'.split(' '))
+
+function words(text: string) {
+  return text.toLowerCase().match(/[\p{L}\p{N}]+[+#]*/gu) ?? []
+}
+
+/** Explain only literal matches. A short or multi-word skill can be tagged explicitly. */
+export function matchReasons(bullet: Bullet, description: string | null): string[] {
+  if (!description) return []
+  const posting = ` ${words(description).join(' ')} `
+  const tags = bullet.tags.split(',').map(t => words(t).join(' ')).filter(Boolean)
+  const terms = words(bullet.text).filter(word => word.length >= 4 && !filler.has(word) && /\p{L}/u.test(word))
+  return [...new Set([...tags, ...terms])].filter(term => posting.includes(` ${term} `)).slice(0, 4)
+}
+
 const marker = /^(?:[•‣◦▪●★◆✓·\uf0b7]|[-–—*]|\d+[.)]\s)\s*/u
 const category = /^(?:(?:work|professional|relevant|volunteer|other) experience|experience|employment(?: history)?|projects|education|skills|certifications|awards|summary|references):?$/i
 

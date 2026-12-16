@@ -26,6 +26,14 @@ Access uses a short-lived signed URL. Open a job to edit its description or atta
   browser reads the file locally; this is separate from uploading a file to Documents. Review the
   text, headings and bullet groups before saving. Multi-column layouts and custom list styles may
   need corrections. There is no OCR: paste the text for scans.
+- Choose **Tailor résumé** on an application. **Add matches** adds bullets with words or tags in the
+  saved job description without dropping manual choices. Matching runs locally and uses no AI.
+  Select, reorder and edit the wording for that job only. Copy a single bullet, a list, one experience
+  or all selected sections into Word or Google Docs. **Plain text** skips list formatting.
+- **Save draft** and **Save as submitted** record independent, read-only versions of the selection.
+  Saving as submitted records what you say you used. It doesn't send an application, change the job
+  stage or capture subsequent edits in another app. Attach the final PDF separately in Documents.
+  Deleting a library entry doesn't change saved selections. Reopen the job to browse its history.
 
 **Auth:** the dashboard requires sign-in (Google OAuth + email/password via Supabase
 Auth). Data is **per-user isolated** — every table carries a `user_id` and RLS scopes all

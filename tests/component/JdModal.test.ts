@@ -8,7 +8,7 @@ import { figma, documents } from '../fixtures'
 const job = decorateJob(figma, { documents, theme: computeTheme('#1F53DE', false), config: { density: 'comfortable', showSalary: true } })
 
 function setup(props = {}) {
-  const handlers = { onClose: vi.fn(), onAttach: vi.fn(), onView: vi.fn(), onSaveJd: vi.fn() }
+  const handlers = { onClose: vi.fn(), onAttach: vi.fn(), onTailor: vi.fn(), onView: vi.fn(), onSaveJd: vi.fn() }
   render(JdModal, { props: { job, ...handlers, ...props } })
   return handlers
 }
