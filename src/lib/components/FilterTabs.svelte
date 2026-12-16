@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import type { Tab } from '../logic/stats'
 
   interface Props {
@@ -9,7 +10,7 @@
   let { tabs, filter, onSelect }: Props = $props()
   const visible = $derived(tabs.filter((tab) => tab.count || tab.value === filter || tab.value === 'all'))
 
-  function navigate(event: KeyboardEvent, index: number) {
+  async function navigate(event: KeyboardEvent, index: number) {
     const keys: Record<string, number> = {
       ArrowLeft: (index + visible.length - 1) % visible.length,
       ArrowRight: (index + 1) % visible.length,
@@ -20,8 +21,12 @@
     if (next === undefined) return
     event.preventDefault()
     const tablist = (event.currentTarget as HTMLElement).parentElement!
-    tablist.querySelectorAll('button')[next].focus()
+    const tab = tablist.querySelectorAll('button')[next]
+    tab.focus({ preventScroll: true })
     onSelect(visible[next].value)
+    // Leaving an empty filter can remove it and shift the remaining tabs.
+    await tick()
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
 </script>
 

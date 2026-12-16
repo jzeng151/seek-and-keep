@@ -53,6 +53,29 @@ test.describe('Seek and Keep dashboard', () => {
     await expect(page.getByText('Stripe · Product Designer')).toHaveCount(0)
   })
 
+  test('keyboard navigation keeps the selected status tab and its count in view', async ({ page }) => {
+    await gotoDashboard(page)
+    await page.evaluate(() => document.fonts.ready)
+    const filters = page.getByRole('tablist', { name: 'Filter applications by status' })
+    const all = filters.getByRole('tab', { name: /^All/ })
+    const ghosted = filters.getByRole('tab', { name: /Ghosted/ })
+
+    for (const width of [1060, 1010, 320]) {
+      await page.setViewportSize({ width, height: 860 })
+      await all.focus()
+      for (const [key, tab] of [['End', ghosted], ['Home', all], ['ArrowLeft', ghosted], ['ArrowRight', all]] as const) {
+        await page.keyboard.press(key)
+        await expect(tab).toBeFocused()
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+        const frame = (await filters.boundingBox())!
+        const box = (await tab.boundingBox())!
+        // Scroll offsets round to whole pixels, but text widths can be fractional.
+        expect(box.x).toBeGreaterThanOrEqual(frame.x - 1)
+        expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 1)
+      }
+    }
+  })
+
   test('View JD opens the job-description dialog; Esc closes it', async ({ page }) => {
     await gotoDashboard(page)
     await page
